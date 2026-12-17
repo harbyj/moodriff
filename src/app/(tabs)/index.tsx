@@ -256,9 +256,9 @@ function ChainPage({
         ) : null}
 
         <View style={{ position: 'absolute', top: insets.top + 6, left: 16, right: 16, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Glass radius={22} style={{ height: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
-            <Wordmark size={21} />
-          </Glass>
+          <View style={{ height: 44, paddingLeft: 4, justifyContent: 'center' }}>
+            <Wordmark size={25} />
+          </View>
           <Segmented
             items={[
               { key: 'for', label: 'For you' },

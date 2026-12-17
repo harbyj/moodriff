@@ -48,9 +48,9 @@ export default function FirstOpen() {
       </View>
 
       <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, alignItems: 'center' }}>
-        <Glass radius={24} style={{ height: 48, paddingHorizontal: 20, justifyContent: 'center' }}>
-          <Wordmark size={24} />
-        </Glass>
+        <View style={{ height: 48, justifyContent: 'center' }}>
+          <Wordmark size={28} />
+        </View>
       </View>
       <View pointerEvents="none" accessibilityLabel={`Link ${player.index + 1} of ${chain.length} playing`} style={{ position: 'absolute', top: insets.top + 64, left: 24, right: 24, flexDirection: 'row', gap: 3 }}>
         {Array.from({ length: chain.length }).map((_, k) =>

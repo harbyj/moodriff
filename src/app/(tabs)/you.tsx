@@ -45,9 +45,9 @@ export default function You() {
           <ProfileView
             id="you"
             left={
-              <Glass radius={22} style={{ height: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
-                <Wordmark size={21} />
-              </Glass>
+              <View style={{ height: 44, paddingLeft: 4, justifyContent: 'center' }}>
+                <Wordmark size={25} />
+              </View>
             }
             right={
               <GlassButton label="Settings" onPress={() => toast('Settings come with accounts')}>
