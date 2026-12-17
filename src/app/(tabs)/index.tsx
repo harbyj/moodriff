@@ -1,5 +1,5 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear } from '@/components/Appear';
 import { Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
-import { IconBell, IconBookmark, IconPause, IconShare } from '@/components/Icons';
+import { IconBell, IconBookmark, IconChat, IconDownload, IconPause, IconShare } from '@/components/Icons';
 import { MediaView } from '@/components/Media';
 import { useNavHeight } from '@/components/NavBar';
 import { Press } from '@/components/Press';
@@ -17,6 +17,7 @@ import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
 import { forksOf, isFinished, pad2, pathOf, useSnapshot } from '@/data/store';
 import type { Chain } from '@/data/types';
+import { captureToPhotos, saveToPhotos } from '@/lib/save';
 import { uiStore, useUI } from '@/lib/ui';
 import { useChainClock } from '@/lib/useChainClock';
 import { color, font } from '@/theme/tokens';
@@ -93,6 +94,22 @@ function ChainPage({
   const following = !!ui.following[chain.id];
   const onCut = !ui.via[chain.id];
   const unread = snap.activity.some((a) => a.unread);
+  const chat = snap.conversations.find((c) => c.kind === 'chain' && c.chainId === chain.id);
+  const chatUnread = snap.conversations.some((c) => c.unread > 0);
+  const frame = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [capturing, setCapturing] = useState(false);
+  const save = async () => {
+    if (!cur) return;
+    if (cur.media.type === 'video') {
+      await saveToPhotos(cur.media.uri, 'Saved to Photos');
+      return;
+    }
+    player.setPlaying(false);
+    setCapturing(true);
+    await new Promise((r) => setTimeout(r, 80));
+    await captureToPhotos(frame.current, 'Frame saved to Photos');
+    setCapturing(false);
+  };
 
   const catchIt = () =>
     router.push({ pathname: '/camera', params: { chainId: chain.id, parentId: path[path.length - 1]?.id ?? 'none' } });
@@ -101,7 +118,15 @@ function ChainPage({
   return (
     <View style={{ height, backgroundColor: color.ink }}>
       <View style={{ height: videoH, overflow: 'hidden', backgroundColor: '#2B2630' }}>
-        {cur ? <MediaView key={cur.id} media={cur.media} progress={player.local} playing={active && player.playing} /> : null}
+        <View ref={frame} collapsable={false} style={StyleSheet.absoluteFill}>
+          {cur ? <MediaView key={cur.id} media={cur.media} progress={player.local} playing={active && player.playing} /> : null}
+          {capturing && person ? (
+            <View style={{ position: 'absolute', left: 16, bottom: 16, gap: 4 }}>
+              <Wordmark size={20} />
+              <Mono c={color.paper} size={9}>{`${chain.title} · LINK ${pad2(player.index + 1)} · ${person.name} · ${person.city}`}</Mono>
+            </View>
+          ) : null}
+        </View>
         <Press
           accessibilityLabel={player.playing ? 'Pause' : 'Play'}
           hapticOn={null}
@@ -126,6 +151,10 @@ function ChainPage({
                 <Txt style={{ fontFamily: font.bold, fontSize: 13, color: feed === k ? color.paper : color.smoke }}>{k === 'for' ? 'For you' : 'Friends'}</Txt>
               </Press>
             ))}
+            <Press accessibilityLabel={chatUnread ? 'Chats, new messages' : 'Chats'} onPress={() => router.push('/inbox')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <IconChat size={21} c={color.paper} />
+              {chatUnread ? <View style={{ position: 'absolute', top: 10, right: 6, width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} /> : null}
+            </Press>
             <Press accessibilityLabel={unread ? 'Activity, new' : 'Activity'} onPress={() => router.navigate('/you')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <IconBell c={color.paper} />
               {unread ? <View style={{ position: 'absolute', top: 11, right: 11, width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} /> : null}
@@ -133,10 +162,22 @@ function ChainPage({
           </View>
         </View>
 
-        <View style={{ position: 'absolute', right: 12, bottom: 96, gap: 14, alignItems: 'center' }}>
+        <View style={{ position: 'absolute', right: 12, bottom: 20, gap: 8, alignItems: 'center' }}>
           <Press accessibilityRole="button" accessibilityState={{ selected: following }} accessibilityLabel="Follow this chain" onPress={() => uiStore.toggleFollow(chain.id)} style={styles.rail}>
             <IconBookmark c={following ? color.red : color.paper} fill={following ? color.red : 'none'} />
             <Txt style={[styles.railLabel, { color: following ? color.red : color.paper }]}>{following ? 'Following' : 'Follow'}</Txt>
+          </Press>
+          <Press
+            accessibilityRole="button"
+            accessibilityLabel="Talk about this chain"
+            onPress={() => chat && router.push({ pathname: '/chat/[id]', params: { id: chat.id } })}
+            style={styles.rail}>
+            <IconChat c={color.paper} />
+            <Txt style={styles.railLabel}>{chat ? String(chat.messages.filter((m) => m.author !== 'system').length) : 'Chat'}</Txt>
+          </Press>
+          <Press accessibilityRole="button" accessibilityLabel="Save to Photos" onPress={save} style={styles.rail}>
+            <IconDownload c={color.paper} />
+            <Txt style={styles.railLabel}>Save</Txt>
           </Press>
           <Press
             accessibilityRole="button"
@@ -148,7 +189,7 @@ function ChainPage({
           </Press>
         </View>
 
-        <View pointerEvents="none" style={{ position: 'absolute', left: 20, right: 80, bottom: 22, gap: 8, alignItems: 'flex-start' }}>
+        <View style={{ position: 'absolute', left: 20, right: 80, bottom: 22, gap: 8, alignItems: 'flex-start' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Mono c={color.blush}>{chain.title}</Mono>
             <View style={{ height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: 'rgba(247,247,248,0.14)', justifyContent: 'center' }}>
@@ -158,8 +199,10 @@ function ChainPage({
           </View>
           {person ? (
             <Appear key={cur!.id} y={18} spring style={{ gap: 8 }}>
+              <Press accessibilityRole="link" accessibilityLabel={`${person.name}'s profile`} hapticOn={null} scaleTo={0.98} onPress={() => router.push({ pathname: '/profile/[id]', params: { id: person.id } })} style={{ gap: 8 }}>
               <Txt v="display" style={{ lineHeight: 58 }}>{person.name}</Txt>
               <Mono c={color.ash}>{`LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)} · ${person.city}`}</Mono>
+              </Press>
             </Appear>
           ) : null}
         </View>

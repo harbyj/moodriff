@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Toast } from '@/components/Toast';
 import { MoodRiffProvider } from '@/data/store';
 import { color } from '@/theme/tokens';
 
@@ -54,7 +55,11 @@ export default function RootLayout() {
               <Stack.Screen name="start" options={{ presentation: 'modal' }} />
               <Stack.Screen name="daily" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="wrapped" options={{ animation: 'fade' }} />
+              <Stack.Screen name="inbox" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
             </Stack>
+            <Toast />
           </ThemeProvider>
         </MoodRiffProvider>
       </SafeAreaProvider>

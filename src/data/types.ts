@@ -9,6 +9,10 @@ export interface Person {
   /** Avatar tint while we have no photos. */
   tone: string;
   meta?: string;
+  handle: string;
+  bio?: string;
+  followers: number;
+  following: number;
 }
 
 /** Procedural stand-in footage until real clips exist. */
@@ -89,4 +93,23 @@ export interface Activity {
   meta: string;
   at: number;
   unread: boolean;
+}
+
+export interface Message {
+  id: string;
+  author: PersonId | 'system';
+  text: string;
+  at: number;
+  /** A link this message points at (shown as a clip chip). */
+  linkId?: string;
+}
+
+export interface Conversation {
+  id: string;
+  kind: 'chain' | 'dm';
+  chainId?: string;
+  /** For DMs: the other person. */
+  with?: PersonId;
+  messages: Message[];
+  unread: number;
 }

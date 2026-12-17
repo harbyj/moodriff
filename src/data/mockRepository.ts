@@ -1,6 +1,6 @@
-import { laterLinks, PEOPLE, seedActivity, seedChains, seedCollection } from './mock';
+import { laterLinks, PEOPLE, REPLIES, seedActivity, seedChains, seedCollection, seedConversations } from './mock';
 import type { MoodRiffRepository, NewChainInput, Snapshot } from './repository';
-import type { Activity, Chain, Link, Media } from './types';
+import type { Activity, Chain, Conversation, Link, Media, Message } from './types';
 
 const H = 3600_000;
 const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 9)}`;
@@ -10,6 +10,8 @@ export function createMockRepository(): MoodRiffRepository {
     chains: seedChains(),
     collection: seedCollection(),
     activity: seedActivity(),
+    conversations: seedConversations(),
+    follows: { noor: true, yuna: true, sam: true },
     me: { id: 'you', onboarded: false, joined: false },
     story: 'waiting',
   };
@@ -20,6 +22,28 @@ export function createMockRepository(): MoodRiffRepository {
   };
   const updateChain = (id: string, fn: (c: Chain) => Chain) =>
     set({ chains: state.chains.map((c) => (c.id === id ? fn(c) : c)) });
+  const postTo = (convId: string, m: Omit<Message, 'id' | 'at'>, bumpUnread = false) =>
+    set({
+      conversations: state.conversations.map((c) =>
+        c.id === convId ? { ...c, messages: [...c.messages, { ...m, id: uid('m'), at: Date.now() }], unread: c.unread + (bumpUnread ? 1 : 0) } : c,
+      ),
+    });
+  const ensureChainChat = (chainId: string) => {
+    let c = state.conversations.find((x) => x.kind === 'chain' && x.chainId === chainId);
+    if (!c) {
+      c = { id: uid('chat'), kind: 'chain', chainId, messages: [], unread: 0 };
+      set({ conversations: [c, ...state.conversations] });
+    }
+    return c.id;
+  };
+  const ensureDM = (personId: string) => {
+    let c = state.conversations.find((x) => x.kind === 'dm' && x.with === personId);
+    if (!c) {
+      c = { id: uid('dm'), kind: 'dm', with: personId, messages: [], unread: 0 } as Conversation;
+      set({ conversations: [c, ...state.conversations] });
+    }
+    return c.id;
+  };
   const pushActivity = (a: Omit<Activity, 'id' | 'at' | 'unread'>) =>
     set({ activity: [{ ...a, id: uid('a'), at: Date.now(), unread: true }, ...state.activity] });
 
@@ -56,14 +80,47 @@ export function createMockRepository(): MoodRiffRepository {
         };
       });
       set({ activity: state.activity.filter((a) => !(a.kind === 'open' && a.chainId === chainId)) });
+      postTo(ensureChainChat(chainId), { author: 'system', text: parentId ? 'You caught it' : 'You started the chain', linkId: l.id });
       return l;
     },
 
-    passLink(chainId, linkId, to) {
+    passLink(chainId, linkId, to, note) {
       updateChain(chainId, (c) => ({
         ...c,
         handoffs: [...c.handoffs, { linkId, to, expiresAt: Date.now() + 24 * H }],
       }));
+      const dm = ensureDM(to);
+      postTo(dm, { author: 'system', text: `You passed ${PEOPLE[to].name} the ${state.chains.find((c) => c.id === chainId)?.title.toLowerCase() ?? 'chain'}`, linkId });
+      if (note?.trim()) postTo(dm, { author: 'you', text: note.trim() });
+      const reply = REPLIES[to]?.[0];
+      if (reply) setTimeout(() => postTo(dm, { author: to, text: reply }, true), 2500);
+    },
+
+    sendMessage(conversationId, text) {
+      const t = text.trim();
+      if (!t) return;
+      postTo(conversationId, { author: 'you', text: t });
+      const conv = state.conversations.find((c) => c.id === conversationId);
+      if (!conv) return;
+      const chain = conv.chainId ? state.chains.find((c) => c.id === conv.chainId) : undefined;
+      const who = conv.kind === 'dm' ? conv.with! : chain?.starter;
+      const pool = who ? REPLIES[who] : undefined;
+      if (who && who !== 'you' && pool) {
+        const reply = pool[conv.messages.length % pool.length];
+        setTimeout(() => postTo(conversationId, { author: who, text: reply }, true), 1800 + Math.random() * 1500);
+      }
+    },
+
+    openDM(personId) {
+      return ensureDM(personId);
+    },
+
+    markConversationRead(conversationId) {
+      set({ conversations: state.conversations.map((c) => (c.id === conversationId ? { ...c, unread: 0 } : c)) });
+    },
+
+    toggleFollowPerson(personId) {
+      set({ follows: { ...state.follows, [personId]: !state.follows[personId] } });
     },
 
     createChain(input: NewChainInput) {
@@ -112,6 +169,8 @@ export function createMockRepository(): MoodRiffRepository {
         const [yuna] = later;
         updateChain(chain.id, (c) => ({ ...c, links: [...c.links, yuna], cut: [...c.cut, yuna.id] }));
         set({ story: 'caught' });
+        postTo(ensureChainChat(chain.id), { author: 'system', text: 'Yuna caught it', linkId: yuna.id }, true);
+        postTo(ensureChainChat(chain.id), { author: 'yuna', text: 'Caught it from my window, thanks for passing it' }, true);
         pushActivity({ kind: 'cut', chainId: chain.id, title: 'Your link made The Cut. Noor picked it.', meta: 'PASS THE RED CUP · 1H AGO' });
         pushActivity({ kind: 'caught', chainId: chain.id, title: 'Yuna caught your link', meta: 'LINK 05 · SEOUL · 2H AGO' });
       } else if (state.story === 'caught') {
@@ -120,6 +179,8 @@ export function createMockRepository(): MoodRiffRepository {
         rest[0].parentId = yunaId;
         updateChain(chain.id, (c) => ({ ...c, links: [...c.links, ...rest], cut: [...c.cut, ...rest.map((r) => r.id)] }));
         set({ story: 'finished' });
+        postTo(ensureChainChat(chain.id), { author: 'system', text: 'Elif set the cup down. The chain is finished' }, true);
+        postTo(ensureChainChat(chain.id), { author: 'noor', text: 'Eight cities. I am framing this.' }, true);
         pushActivity({ kind: 'finished', chainId: chain.id, title: 'Pass the red cup is finished', meta: '8 LINKS · 8 CITIES · YOUR CREDITS ARE IN' });
       }
     },

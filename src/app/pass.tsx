@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +24,7 @@ export default function Pass() {
   const insets = useSafeAreaInsets();
   const [pick, setPick] = useState(FRIENDS[0]);
   const [sent, setSent] = useState(false);
+  const [note, setNote] = useState('');
   const link = chain ? linkById(chain, linkId) : undefined;
   if (!chain || !link) return null;
   const path = pathOf(chain, link.id);
@@ -34,7 +35,7 @@ export default function Pass() {
 
   const send = () => {
     haptic.success();
-    repo.passLink(chain.id, link.id, pick);
+    repo.passLink(chain.id, link.id, pick, note);
     uiStore.setPassed(chain.id, pick);
     setSent(true);
   };
@@ -94,7 +95,15 @@ export default function Pass() {
                 </Press>
               );
             })}
-            <View style={{ marginTop: 18, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: color.rule, flexDirection: 'row', gap: 12 }}>
+            <TextInput
+              value={note}
+              onChangeText={(t) => setNote(t.slice(0, 120))}
+              placeholder={`Add a note for ${name} (optional)`}
+              placeholderTextColor={color.smoke}
+              selectionColor={color.red}
+              style={{ marginTop: 18, height: 46, borderRadius: 23, backgroundColor: color.panel, color: color.paper, paddingHorizontal: 16, fontFamily: font.semibold, fontSize: 14 }}
+            />
+            <View style={{ marginTop: 12, padding: 14, borderRadius: 12, borderWidth: 1, borderColor: color.rule, flexDirection: 'row', gap: 12 }}>
               <IconClock c={color.blush} />
               <Txt v="body" style={{ flex: 1, fontSize: 13 }}>
                 <Txt style={{ fontFamily: font.bold, fontSize: 13 }}>{`${name} gets 24 hours.`}</Txt>

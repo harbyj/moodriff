@@ -100,3 +100,25 @@ export const IconFastForward = ({ size = 16, c = '#fff' }: P) => (
     <Path d="M3 6l9 6-9 6zM12 6l9 6-9 6z" />
   </Svg>
 );
+/** Speech bubble, echoing the tail in the brand's first link. */
+export const IconChat = ({ size = 22, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Path d="M8 4.5h8a5.5 5.5 0 0 1 0 11h-5.5L6 19.5v-4.3A5.5 5.5 0 0 1 8 4.5z" />
+  </Svg>
+);
+export const IconDownload = ({ size = 22, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" />
+  </Svg>
+);
+export const IconSend = ({ size = 18, c = '#000' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M12 19V5M6 11l6-6 6 6" />
+  </Svg>
+);
+export const IconGear = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Circle cx={12} cy={12} r={3} />
+    <Path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />
+  </Svg>
+);

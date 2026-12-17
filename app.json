@@ -50,6 +50,14 @@
           "cameraPermission": "MoodRiff uses your camera to take today's photo."
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "MoodRiff saves your links and credits to Photos.",
+          "savePhotosPermission": "MoodRiff saves your links and credits to Photos.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
       "expo-video",
       "expo-font"
     ],

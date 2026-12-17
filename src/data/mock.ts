@@ -1,20 +1,20 @@
-import type { Activity, Chain, Collection, Link, Person, SceneSpec } from './types';
+import type { Activity, Chain, Collection, Conversation, Link, Person, SceneSpec } from './types';
 
 // A globally diverse cast. "you" is the person holding the phone.
 export const PEOPLE: Record<string, Person> = {
-  you: { id: 'you', name: 'You', city: 'Lisbon', tone: '#FF245C' },
-  noor: { id: 'noor', name: 'Noor', city: 'Doha', tone: '#7A6A55' },
-  mateo: { id: 'mateo', name: 'Mateo', city: 'Mexico City', tone: '#4F4033' },
-  sam: { id: 'sam', name: 'Sam', city: 'London', tone: '#4B5260' },
-  ada: { id: 'ada', name: 'Ada', city: 'Nairobi', tone: '#56634A' },
-  jonas: { id: 'jonas', name: 'Jonas', city: 'Berlin', tone: '#3F4A5A' },
-  yuna: { id: 'yuna', name: 'Yuna', city: 'Seoul', tone: '#6A4A52', meta: 'CAUGHT 3 OF YOURS' },
-  priya: { id: 'priya', name: 'Priya', city: 'Mumbai', tone: '#5D5340', meta: 'ACTIVE NOW' },
-  lucas: { id: 'lucas', name: 'Lucas', city: 'São Paulo', tone: '#3F5257', meta: 'ACTIVE 1H AGO' },
-  amara: { id: 'amara', name: 'Amara', city: 'Lagos', tone: '#604A3A', meta: 'NEW HERE' },
-  elif: { id: 'elif', name: 'Elif', city: 'Istanbul', tone: '#4A3A30' },
-  kenji: { id: 'kenji', name: 'Kenji', city: 'Osaka', tone: '#3B4752' },
-  sofia: { id: 'sofia', name: 'Sofia', city: 'Buenos Aires', tone: '#5A4148' },
+  you: { id: 'you', name: 'You', city: 'Lisbon', tone: '#FF245C', handle: 'you', bio: 'Lisbon. Here for the chains.', followers: 212, following: 180 },
+  noor: { id: 'noor', name: 'Noor', city: 'Doha', tone: '#7A6A55', handle: 'noor.doha', bio: 'Golden hour is a personality. Started the red cup.', followers: 8420, following: 310 },
+  mateo: { id: 'mateo', name: 'Mateo', city: 'Mexico City', tone: '#4F4033', handle: 'mateo.cdmx', bio: 'Kitchen-table filmmaker. CDMX.', followers: 3105, following: 402 },
+  sam: { id: 'sam', name: 'Sam', city: 'London', tone: '#4B5260', handle: 'samuel.ldn', bio: 'Rooftops, grey skies, good catches.', followers: 1987, following: 250 },
+  ada: { id: 'ada', name: 'Ada', city: 'Nairobi', tone: '#56634A', handle: 'ada.nbo', bio: 'Balcony gardener. Takes the other take.', followers: 2640, following: 198 },
+  jonas: { id: 'jonas', name: 'Jonas', city: 'Berlin', tone: '#3F4A5A', handle: 'jonas.b', bio: 'Berlin streets after dark.', followers: 740, following: 301 },
+  yuna: { id: 'yuna', name: 'Yuna', city: 'Seoul', tone: '#6A4A52', meta: 'CAUGHT 3 OF YOURS', handle: 'yuna.seoul', bio: 'Windows and soft light. Seoul.', followers: 12800, following: 420 },
+  priya: { id: 'priya', name: 'Priya', city: 'Mumbai', tone: '#5D5340', meta: 'ACTIVE NOW', handle: 'priya.mum', bio: 'Mumbai table scenes, mostly chai.', followers: 5320, following: 388 },
+  lucas: { id: 'lucas', name: 'Lucas', city: 'São Paulo', tone: '#3F5257', meta: 'ACTIVE 1H AGO', handle: 'lucas.sp', bio: 'Parks, dogs, São Paulo.', followers: 2210, following: 276 },
+  amara: { id: 'amara', name: 'Amara', city: 'Lagos', tone: '#604A3A', meta: 'NEW HERE', handle: 'amara.lag', bio: 'New here. Lagos sunsets.', followers: 96, following: 61 },
+  elif: { id: 'elif', name: 'Elif', city: 'Istanbul', tone: '#4A3A30', handle: 'elif.ist', bio: 'I end chains. Istanbul.', followers: 6650, following: 233 },
+  kenji: { id: 'kenji', name: 'Kenji', city: 'Osaka', tone: '#3B4752', handle: 'kenji.osk', bio: 'Neon and rain.', followers: 4410, following: 190 },
+  sofia: { id: 'sofia', name: 'Sofia', city: 'Buenos Aires', tone: '#5A4148', handle: 'sofia.ba', bio: 'Buenos Aires, one window at a time.', followers: 1530, following: 240 },
 };
 
 export const FRIENDS = ['yuna', 'priya', 'lucas', 'amara'];
@@ -197,3 +197,68 @@ export function seedActivity(): Activity[] {
     },
   ];
 }
+
+const M = 60_000;
+export function seedConversations(): Conversation[] {
+  const t = Date.now();
+  return [
+    {
+      id: 'chat-red-cup',
+      kind: 'chain',
+      chainId: 'red-cup',
+      unread: 2,
+      messages: [
+        { id: 'm1', author: 'system', text: 'Noor started the chain', at: t - 30 * 60 * M, linkId: 'rc-noor' },
+        { id: 'm2', author: 'noor', text: 'Rule one: the cup never touches the floor.', at: t - 29 * 60 * M },
+        { id: 'm3', author: 'system', text: 'Mateo caught it', at: t - 20 * 60 * M, linkId: 'rc-mateo' },
+        { id: 'm4', author: 'mateo', text: 'Catching it with a tortilla press was not my best idea', at: t - 20 * 60 * M + 4 * M },
+        { id: 'm5', author: 'system', text: 'Ada caught it too, so there are two takes now', at: t - 7 * 60 * M, linkId: 'rc-ada' },
+        { id: 'm6', author: 'system', text: 'Sam caught it', at: t - 9 * 60 * M, linkId: 'rc-sam' },
+        { id: 'm7', author: 'sam', text: 'Rooftop in the drizzle, very London of me', at: t - 9 * 60 * M + 2 * M },
+        { id: 'm8', author: 'noor', text: 'Both takes are great. Sam stays in The Cut, Ada you should start a sequel', at: t - 3 * 60 * M },
+      ].sort((a, b) => a.at - b.at),
+    },
+    {
+      id: 'chat-doorway',
+      kind: 'chain',
+      chainId: 'doorway',
+      unread: 0,
+      messages: [
+        { id: 'd1', author: 'system', text: 'Yuna started the chain', at: t - 40 * 60 * M },
+        { id: 'd2', author: 'yuna', text: 'Any doorway counts. Fridge doors too.', at: t - 39 * 60 * M },
+        { id: 'd3', author: 'kenji', text: 'Train doors in Osaka count right', at: t - 12 * 60 * M },
+      ],
+    },
+    {
+      id: 'dm-sam',
+      kind: 'dm',
+      with: 'sam',
+      unread: 1,
+      messages: [
+        { id: 's1', author: 'system', text: 'Sam passed you the red cup', at: t - 9 * 60 * M, linkId: 'rc-sam' },
+        { id: 's2', author: 'sam', text: 'Your turn! Catch it on the left, I threw it hard', at: t - 9 * 60 * M + M },
+      ],
+    },
+    {
+      id: 'dm-yuna',
+      kind: 'dm',
+      with: 'yuna',
+      unread: 0,
+      messages: [
+        { id: 'y1', author: 'yuna', text: 'Loved your window one last week', at: t - 50 * 60 * M },
+        { id: 'y2', author: 'you', text: 'Thank you! Yours made me get up early', at: t - 49 * 60 * M },
+      ],
+    },
+  ];
+}
+
+/** Canned replies so chat feels alive in the prototype. */
+export const REPLIES: Record<string, string[]> = {
+  noor: ['Love that', 'Haha yes', 'Keep it moving!'],
+  sam: ['Ha, nice', 'Go go go', 'Throw it harder next time'],
+  yuna: ['On it', 'Give me an hour, the light is bad', 'Ooh okay'],
+  priya: ['Chai break first', 'Yes!!'],
+  lucas: ['Bora!', 'Taking the dog with me'],
+  amara: ['First chain, so excited', 'How long do I have?'],
+  mateo: ['Jajaja', 'Bien'],
+};
