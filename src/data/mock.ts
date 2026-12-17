@@ -1,0 +1,199 @@
+import type { Activity, Chain, Collection, Link, Person, SceneSpec } from './types';
+
+// A globally diverse cast. "you" is the person holding the phone.
+export const PEOPLE: Record<string, Person> = {
+  you: { id: 'you', name: 'You', city: 'Lisbon', tone: '#FF245C' },
+  noor: { id: 'noor', name: 'Noor', city: 'Doha', tone: '#7A6A55' },
+  mateo: { id: 'mateo', name: 'Mateo', city: 'Mexico City', tone: '#4F4033' },
+  sam: { id: 'sam', name: 'Sam', city: 'London', tone: '#4B5260' },
+  ada: { id: 'ada', name: 'Ada', city: 'Nairobi', tone: '#56634A' },
+  jonas: { id: 'jonas', name: 'Jonas', city: 'Berlin', tone: '#3F4A5A' },
+  yuna: { id: 'yuna', name: 'Yuna', city: 'Seoul', tone: '#6A4A52', meta: 'CAUGHT 3 OF YOURS' },
+  priya: { id: 'priya', name: 'Priya', city: 'Mumbai', tone: '#5D5340', meta: 'ACTIVE NOW' },
+  lucas: { id: 'lucas', name: 'Lucas', city: 'São Paulo', tone: '#3F5257', meta: 'ACTIVE 1H AGO' },
+  amara: { id: 'amara', name: 'Amara', city: 'Lagos', tone: '#604A3A', meta: 'NEW HERE' },
+  elif: { id: 'elif', name: 'Elif', city: 'Istanbul', tone: '#4A3A30' },
+  kenji: { id: 'kenji', name: 'Kenji', city: 'Osaka', tone: '#3B4752' },
+  sofia: { id: 'sofia', name: 'Sofia', city: 'Buenos Aires', tone: '#5A4148' },
+};
+
+export const FRIENDS = ['yuna', 'priya', 'lucas', 'amara'];
+
+const S = (s: Partial<SceneSpec> & Pick<SceneSpec, 'kind' | 'sky'>): SceneSpec => ({
+  light: '#FFD9A0',
+  surface: '#2A211B',
+  enter: 'left',
+  exit: 'right',
+  ...s,
+});
+
+export const SCENES = {
+  dohaGold: S({ kind: 'window', sky: ['#C88A4E', '#4A3524'], light: '#FFD08A', surface: '#3A2A1E' }),
+  cdmxKitchen: S({ kind: 'kitchen', sky: ['#6B4A30', '#2A1D15'], light: '#FFB866', surface: '#3B2A20' }),
+  londonRoof: S({ kind: 'rooftop', sky: ['#8E97A3', '#3B414B'], light: '#DDE3EA', surface: '#2B2F36' }),
+  nairobiBalcony: S({ kind: 'balcony', sky: ['#9DB07E', '#3A4630'], light: '#F4F0C8', surface: '#3C4431' }),
+  berlinStreet: S({ kind: 'street', sky: ['#5D6878', '#232831'], light: '#B9C6D8', surface: '#2A2E35' }),
+  seoulWindow: S({ kind: 'window', sky: ['#D9C3C2', '#5B4247'], light: '#FFF1E6', surface: '#4A3438' }),
+  mumbaiTable: S({ kind: 'table', sky: ['#B07A3E', '#3E2A18'], light: '#FFD9A0', surface: '#4A321C' }),
+  saoPauloPark: S({ kind: 'park', sky: ['#7FA6A8', '#2C3D3F'], light: '#E8F4E8', surface: '#2E3B2A' }),
+  lagosStreet: S({ kind: 'street', sky: ['#C9925C', '#3D2A1E'], light: '#FFE0B0', surface: '#33261C' }),
+  istanbulTable: S({ kind: 'table', sky: ['#8A5A44', '#2E1E17'], light: '#FFC38A', surface: '#3A261C', exit: 'rest' }),
+  osakaNeon: S({ kind: 'neon', sky: ['#3A2E5A', '#120F1E'], light: '#FF7AB8', surface: '#1E1A2C' }),
+  baNight: S({ kind: 'neon', sky: ['#2B3E5A', '#0F1520'], light: '#7AC8FF', surface: '#1A2230' }),
+  youCounter: S({ kind: 'kitchen', sky: ['#7A5C4A', '#2A1F1A'], light: '#FFCF9E', surface: '#3E2C22' }),
+} satisfies Record<string, SceneSpec>;
+
+const H = 3600_000;
+const now = Date.now();
+
+let seq = 0;
+const link = (
+  chainId: string,
+  author: string,
+  parentId: string | null,
+  duration: number,
+  scene: SceneSpec,
+  ago: number,
+  id?: string,
+): Link => ({
+  id: id ?? `${chainId}-${author}-${++seq}`,
+  chainId,
+  author,
+  parentId,
+  duration,
+  media: { type: 'scene', scene },
+  tone: PEOPLE[author].tone,
+  createdAt: now - ago * H,
+});
+
+function redCup(): Chain {
+  const id = 'red-cup';
+  const noor = link(id, 'noor', null, 3.4, SCENES.dohaGold, 30, 'rc-noor');
+  const mateo = link(id, 'mateo', noor.id, 3.8, SCENES.cdmxKitchen, 20, 'rc-mateo');
+  const sam = link(id, 'sam', mateo.id, 4.1, SCENES.londonRoof, 9, 'rc-sam');
+  const ada = link(id, 'ada', mateo.id, 3.6, SCENES.nairobiBalcony, 7, 'rc-ada');
+  const jonas = link(id, 'jonas', ada.id, 3.2, SCENES.berlinStreet, 3, 'rc-jonas');
+  return {
+    id,
+    title: 'Pass the red cup',
+    invitation: 'Pass the red cup. Catch it on your left, pass it on your right.',
+    starter: 'noor',
+    mood: 'Playful',
+    length: 8,
+    who: 'friends',
+    links: [noor, mateo, sam, ada, jonas],
+    cut: [noor.id, mateo.id, sam.id],
+    handoffs: [{ linkId: sam.id, to: 'you', expiresAt: now + 19 * H }],
+    createdAt: now - 30 * H,
+  };
+}
+
+function doorway(): Chain {
+  const id = 'doorway';
+  const a = link(id, 'yuna', null, 3.0, SCENES.osakaNeon, 40);
+  const b = link(id, 'lucas', a.id, 4.4, SCENES.saoPauloPark, 30);
+  const c = link(id, 'elif', b.id, 3.6, SCENES.mumbaiTable, 22);
+  const d = link(id, 'kenji', c.id, 4.0, SCENES.baNight, 12);
+  return {
+    id,
+    title: 'Tiny dance in a doorway',
+    invitation: 'Five seconds of dancing in any doorway. Start where the last one stopped.',
+    starter: 'yuna',
+    mood: 'Late night',
+    length: 6,
+    who: 'anyone',
+    links: [a, b, c, d],
+    cut: [a.id, b.id, c.id, d.id],
+    handoffs: [],
+    createdAt: now - 40 * H,
+  };
+}
+
+function window_(): Chain {
+  const id = 'window';
+  const a = link(id, 'elif', null, 4.6, SCENES.istanbulTable, 14);
+  const b = link(id, 'sofia', a.id, 3.9, SCENES.seoulWindow, 6);
+  const c = link(id, 'priya', b.id, 4.2, SCENES.mumbaiTable, 2);
+  return {
+    id,
+    title: 'Morning light, one window each',
+    invitation: 'Show the light through your window right now. Pan left to right.',
+    starter: 'elif',
+    mood: 'Tender',
+    length: 5,
+    who: 'friends',
+    links: [a, b, c],
+    cut: [a.id, b.id, c.id],
+    handoffs: [],
+    createdAt: now - 14 * H,
+  };
+}
+
+export function seedChains(): Chain[] {
+  return [redCup(), doorway(), window_()];
+}
+
+/** Links that arrive later in the story, so the "come back" moment can be played. */
+export function laterLinks(chainId: string, afterId: string): Link[] {
+  const order: [string, SceneSpec, number][] = [
+    ['yuna', SCENES.seoulWindow, 3.0],
+    ['lucas', SCENES.saoPauloPark, 5.0],
+    ['amara', SCENES.lagosStreet, 3.0],
+    ['elif', SCENES.istanbulTable, 3.0],
+  ];
+  let parent = afterId;
+  return order.map(([who, scene, d], i) => {
+    const l = link(chainId, who, parent, d, scene, 2 - i * 0.3);
+    parent = l.id;
+    return l;
+  });
+}
+
+export function seedCollection(): Collection {
+  const p = (author: string, city: string, tone: string, caption: string) => ({
+    id: `ph-${author}-${city}`,
+    author,
+    city,
+    tone,
+    caption,
+  });
+  return {
+    id: 'daily-red',
+    prompt: 'Something red on your street',
+    closesAt: now + 6 * H + 12 * 60_000 + 40_000,
+    total: 1284,
+    cities: 41,
+    photos: [
+      p('kenji', 'Tokyo', '#5A3A3E', 'A red torii gate'),
+      p('sam', 'London', '#4B5260', 'Red bus through rain'),
+      p('mateo', 'Mexico City', '#6A3A30', 'Red taxi, Roma Norte'),
+      p('yuna', 'Seoul', '#5D5340', 'Red neon sign'),
+      p('you', 'Lisbon', '#4F4033', 'Red tram on a hill'),
+      p('sofia', 'Toronto', '#3F5257', 'Red mailbox in snow'),
+      p('noor', 'Doha', '#7A6A55', 'Red lantern in a souk'),
+      p('ada', 'Nairobi', '#56634A', 'Red matatu lights'),
+    ].map((x) => (x.author === 'you' ? { ...x, author: 'jonas' } : x)),
+  };
+}
+
+export function seedActivity(): Activity[] {
+  return [
+    {
+      id: 'a-handoff',
+      kind: 'open',
+      chainId: 'red-cup',
+      title: 'Sam passed you the red cup',
+      meta: 'PASS THE RED CUP · 19H LEFT TO CATCH IT',
+      at: now - 9 * H,
+      unread: true,
+    },
+    {
+      id: 'a-daily',
+      kind: 'daily',
+      title: "Today's collection closes tonight",
+      meta: '1,284 PHOTOS · 06:12:40 LEFT',
+      at: now - 2 * H,
+      unread: true,
+    },
+  ];
+}

@@ -1,0 +1,92 @@
+// Domain model. Kept free of UI so a real backend can replace the mock repository.
+
+export type PersonId = string;
+
+export interface Person {
+  id: PersonId;
+  name: string;
+  city: string;
+  /** Avatar tint while we have no photos. */
+  tone: string;
+  meta?: string;
+}
+
+/** Procedural stand-in footage until real clips exist. */
+export interface SceneSpec {
+  kind: 'kitchen' | 'rooftop' | 'balcony' | 'window' | 'street' | 'table' | 'neon' | 'park';
+  sky: [string, string];
+  light: string;
+  surface: string;
+  /** Where the cup enters and leaves, so links visually hand off. */
+  enter: 'left' | 'bottom';
+  exit: 'right' | 'top' | 'rest';
+}
+
+export type Media =
+  | { type: 'scene'; scene: SceneSpec }
+  | { type: 'video'; uri: string };
+
+export interface Link {
+  id: string;
+  chainId: string;
+  author: PersonId;
+  /** Link this one follows. null for the opener. */
+  parentId: string | null;
+  duration: number; // seconds, 2-6
+  media: Media;
+  /** Tile colour on the timeline (average colour of the footage). */
+  tone: string;
+  createdAt: number;
+  caption?: string;
+}
+
+export type Mood = 'Playful' | 'Tender' | 'Chaotic' | 'Late night';
+
+export interface Handoff {
+  linkId: string; // the link that was passed on
+  to: PersonId;
+  expiresAt: number;
+}
+
+export interface Chain {
+  id: string;
+  title: string;
+  invitation: string;
+  starter: PersonId;
+  mood: Mood;
+  length: number; // planned number of links, 3-12
+  who: 'friends' | 'anyone';
+  links: Link[];
+  /** The Cut: the starter's picked path, ordered link ids. */
+  cut: string[];
+  handoffs: Handoff[];
+  createdAt: number;
+}
+
+export interface CollectionPhoto {
+  id: string;
+  author: PersonId;
+  city: string;
+  tone: string;
+  caption: string;
+  uri?: string;
+}
+
+export interface Collection {
+  id: string;
+  prompt: string;
+  closesAt: number;
+  total: number;
+  cities: number;
+  photos: CollectionPhoto[];
+}
+
+export interface Activity {
+  id: string;
+  kind: 'caught' | 'cut' | 'open' | 'daily' | 'finished';
+  chainId?: string;
+  title: string;
+  meta: string;
+  at: number;
+  unread: boolean;
+}

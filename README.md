@@ -1,56 +1,46 @@
-# Welcome to your Expo app 👋
+# MoodRiff (iOS prototype)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A playable Expo (SDK 58) prototype of MoodRiff, built from the approved v4 brand designs.
 
-## Get started
+## Run it on your iPhone
 
-1. Install dependencies
-
+1. Install **Expo Go** from the App Store on your iPhone.
+2. On your computer (Node 20 or newer):
    ```bash
    npm install
-   ```
-
-2. Start the app
-
-   ```bash
    npx expo start
    ```
+3. Scan the QR code with the iPhone Camera app. It opens in Expo Go.
+   Your phone and computer need to be on the same Wi-Fi. If they can't see each other, run `npx expo start --tunnel`.
 
-In the output, you'll find options to open the app in a
+To preview in a desktop browser instead: `npx expo start --web` (the camera falls back to a stand-in clip there).
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## What's in it
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+- **First open**: a chain is already playing, no account needed, one-time "This is a chain" card.
+- **Watch**: vertical feed of chains. Each chain plays as one continuous film; the edit timeline under it shows The Cut on V1, chain-link seams, other takes on V2, a live playhead and the open slot. Tap a clip to jump, tap the video to pause.
+- **Other takes**: pick The Cut or another take at the point where the chain split.
+- **Camera**: real `expo-camera` recording, 2 to 6 seconds, with the ghost of the previous link's last frame over the viewfinder, catch-in/pass-out guides and a 2s minimum marker.
+- **Pass it on**: hand your link to one friend, 24-hour countdown.
+- **You**: what happened while you were away. A "prototype · skip ahead" chip moves the story forward (your friend catches it, then the chain finishes).
+- **Wrapped**: end credits with every link, city and continent, plus share/export.
+- **Start something**: chain or collection, invitation, length, mood, who catches first.
+- **Daily collection**: grid and montage; add your own photo from the camera or library.
 
-## Get a fresh project
+## Prototype notes
 
-When you're ready, run:
+- Footage from other people is drawn stand-in scenes (the red cup moving left to right through each city's light). Anything you record is real video and plays in the chain.
+- Data is in memory and resets when the app reloads. The backend is behind `src/data/repository.ts`; `src/data/mockRepository.ts` is the in-memory version. A real API client implements the same interface.
 
-```bash
-npm run reset-project
+## Structure
+
 ```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+src/app/            routes (expo-router)
+  (tabs)/index.tsx  Watch
+  (tabs)/you.tsx    You / come back
+  first-open.tsx  takes.tsx  camera.tsx  pass.tsx  start.tsx  daily.tsx  wrapped.tsx
+src/components/     Brand (wordmark, link mark, seam), Timeline, Scene, Media, NavBar, Buttons
+src/data/           types, mock cast and chains, repository interface, store hooks
+src/lib/            playback clock, view state
+src/theme/tokens.ts colours, fonts, timeline scale
+```

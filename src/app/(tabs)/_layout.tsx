@@ -1,0 +1,15 @@
+import { Tabs } from 'expo-router/tabs';
+
+import { NavBar } from '@/components/NavBar';
+import { color } from '@/theme/tokens';
+
+export default function TabsLayout() {
+  return (
+    <Tabs
+      tabBar={(props) => <NavBar {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.ink } }}>
+      <Tabs.Screen name="index" options={{ title: 'Watch' }} />
+      <Tabs.Screen name="you" options={{ title: 'You' }} />
+    </Tabs>
+  );
+}

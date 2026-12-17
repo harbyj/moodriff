@@ -1,0 +1,102 @@
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+type P = { size?: number; c?: string; fill?: string; w?: number };
+
+export const IconWatch = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Rect x={3.5} y={5} width={17} height={14} rx={3} />
+    <Path d="M10.5 9.5v5l4-2.5z" fill={c} />
+  </Svg>
+);
+export const IconYou = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Circle cx={12} cy={9} r={3.6} />
+    <Path d="M5 19.5c1.4-3.2 4-4.6 7-4.6s5.6 1.4 7 4.6" />
+  </Svg>
+);
+export const IconPlus = ({ size = 18, c = '#000', w = 2.6 }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={w} strokeLinecap="round">
+    <Path d="M12 5v14M5 12h14" />
+  </Svg>
+);
+export const IconBell = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+    <Path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Svg>
+);
+export const IconBookmark = ({ size = 22, c = '#fff', fill = 'none' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={c} strokeWidth={1.7}>
+    <Path d="M7 4h10v16l-5-3.5L7 20z" />
+  </Svg>
+);
+export const IconShare = ({ size = 22, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" />
+  </Svg>
+);
+export const IconPlay = ({ size = 14, c = '#000' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d="M6 4l14 8-14 8z" fill={c} />
+  </Svg>
+);
+export const IconPause = ({ size = 14, c = '#000' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Rect x={6} y={4} width={4} height={16} rx={1} fill={c} />
+    <Rect x={14} y={4} width={4} height={16} rx={1} fill={c} />
+  </Svg>
+);
+export const IconBack = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M15 5l-7 7 7 7" />
+  </Svg>
+);
+export const IconClose = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8} strokeLinecap="round">
+    <Path d="M6 6l12 12M18 6L6 18" />
+  </Svg>
+);
+export const IconGhost = ({ size = 16, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8}>
+    <Path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z" />
+  </Svg>
+);
+export const IconFlip = ({ size = 22, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Path d="M4 9h12l-3-3M20 15H8l3 3" />
+  </Svg>
+);
+export const IconChevron = ({ size = 16, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8}>
+    <Path d="M9 5l7 7-7 7" />
+  </Svg>
+);
+export const IconClock = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8}>
+    <Circle cx={12} cy={12} r={8.5} />
+    <Path d="M12 7.5V12l3 2" />
+  </Svg>
+);
+export const IconCut = ({ size = 18, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8}>
+    <Path d="M5 5h14v14H5z" />
+    <Path d="M9 12l2 2 4-4" />
+  </Svg>
+);
+export const IconPhoto = ({ size = 18, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8}>
+    <Rect x={4} y={4} width={16} height={16} rx={3} />
+    <Circle cx={9} cy={9} r={1.6} />
+    <Path d="M5 17l5-5 4 4 2-2 3 3" />
+  </Svg>
+);
+export const IconMenu = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Path d="M4 7h16M4 12h16M4 17h16" />
+  </Svg>
+);
+export const IconFastForward = ({ size = 16, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill={c}>
+    <Path d="M3 6l9 6-9 6zM12 6l9 6-9 6z" />
+  </Svg>
+);

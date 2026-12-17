@@ -1,18 +1,63 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { JetBrainsMono_400Regular, JetBrainsMono_500Medium } from '@expo-google-fonts/jetbrains-mono';
+import {
+  Nunito_400Regular,
+  Nunito_600SemiBold,
+  Nunito_700Bold,
+  Nunito_800ExtraBold,
+  Nunito_900Black,
+  useFonts,
+} from '@expo-google-fonts/nunito';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { MoodRiffProvider } from '@/data/store';
+import { color } from '@/theme/tokens';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+const theme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: color.ink, card: color.ink, text: color.paper, primary: color.red, border: color.hairline },
+};
+
+export default function RootLayout() {
+  const [loaded] = useFonts({
+    Nunito_400Regular,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
+    JetBrainsMono_400Regular,
+    JetBrainsMono_500Medium,
+  });
+  useEffect(() => {
+    if (loaded) SplashScreen.hideAsync().catch(() => {});
+  }, [loaded]);
+  if (!loaded) return null;
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.ink }}>
+      <SafeAreaProvider>
+        <MoodRiffProvider>
+          <ThemeProvider value={theme}>
+            <StatusBar style="light" />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ink } }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="first-open" options={{ animation: 'fade' }} />
+              <Stack.Screen name="takes" options={{ animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="camera" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+              <Stack.Screen name="pass" options={{ animation: 'slide_from_right', gestureEnabled: false }} />
+              <Stack.Screen name="start" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="daily" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="wrapped" options={{ animation: 'fade' }} />
+            </Stack>
+          </ThemeProvider>
+        </MoodRiffProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
