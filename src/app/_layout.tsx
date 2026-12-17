@@ -61,3 +61,5 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export { CrashScreen as ErrorBoundary } from '@/components/CrashScreen';

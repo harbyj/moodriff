@@ -1,10 +1,9 @@
-import { useEffect, type ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
 
 /**
- * Entrance animation driven by a plain animated style. Used instead of
- * Reanimated layout animations (entering/exiting), which crash in Expo Go.
+ * Entrance animation on React Native's built-in Animated (native driver).
+ * Deliberately not Reanimated, so it runs the same in Expo Go and in builds.
  */
 export function Appear({
   children,
@@ -27,19 +26,27 @@ export function Appear({
   spring?: boolean;
   pointerEvents?: 'none' | 'auto' | 'box-none' | 'box-only';
 }) {
-  const t = useSharedValue(0);
+  const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const anim = spring
-      ? withSpring(1, { damping: 18, stiffness: 170 })
-      : withTiming(1, { duration, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-    t.value = withDelay(delay, anim);
+      ? Animated.spring(t, { toValue: 1, damping: 18, stiffness: 170, mass: 1, useNativeDriver: true, delay })
+      : Animated.timing(t, { toValue: 1, duration, delay, easing: Easing.bezier(0.16, 1, 0.3, 1), useNativeDriver: true });
+    anim.start();
+    return () => anim.stop();
   }, [t, delay, duration, spring]);
-  const a = useAnimatedStyle(() => ({
-    opacity: Math.min(1, t.value) * to,
-    transform: [{ translateY: (1 - t.value) * y }, { scale: scale + (1 - scale) * t.value }],
-  }));
   return (
-    <Animated.View pointerEvents={pointerEvents} style={[style, a]}>
+    <Animated.View
+      style={[
+        style,
+        pointerEvents ? { pointerEvents } : null,
+        {
+          opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0, to], extrapolate: 'clamp' }),
+          transform: [
+            { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [y, 0] }) },
+            { scale: t.interpolate({ inputRange: [0, 1], outputRange: [scale, 1] }) },
+          ],
+        },
+      ]}>
       {children}
     </Animated.View>
   );
