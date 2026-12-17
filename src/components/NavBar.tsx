@@ -69,8 +69,8 @@ function Bar({ state, navigateToTab }: BottomTabBarProps) {
               }}
               style={{ flex: 1, height: 52, borderRadius: 26, backgroundColor: on ? color.w(0.16) : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
               <View>
-                <Icon c={c} size={22} />
-                {dot ? <View style={{ position: 'absolute', top: -1, right: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: color.red, borderWidth: 1.5, borderColor: '#2A2930' }} /> : null}
+                <Icon c={c} size={23} active={on} />
+                {dot ? <View style={{ position: 'absolute', top: -1, right: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: color.red, borderWidth: 1.5, borderColor: color.dark ? '#2A2930' : '#FFFFFF' }} /> : null}
               </View>
               <Txt style={{ fontFamily: on ? font.heavy : font.bold, fontSize: 10, color: c }}>{label}</Txt>
             </Press>

@@ -427,7 +427,7 @@ function WatchTop({ feed, setFeed, vibe, onMood }: { feed: Feed; setFeed: (f: Fe
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <GlassButton label="Pick a mood" onPress={onMood}>
-            <IconSpark c={color.paper} />
+            <IconSpark c={color.paper} active={!!vibe} />
           </GlassButton>
           <GlassButton label="Search" onPress={() => router.push('/search')}>
             <IconSearch c={color.paper} size={19} />
