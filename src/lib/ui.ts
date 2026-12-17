@@ -6,9 +6,15 @@ type UI = {
   following: Record<string, boolean>;
   lastPassed?: { chainId: string; to: string; at: number };
   toast?: { text: string; id: number };
+  /** Chains you said you are not interested in. */
+  hidden: Record<string, boolean>;
+  /** Sound off for recorded clips. */
+  muted: boolean;
+  /** Ask Watch to jump to a link (from a comment's chip). */
+  jump?: { chainId: string; linkId: string; n: number };
 };
 
-let ui: UI = { via: {}, following: { 'red-cup': false } };
+let ui: UI = { via: {}, following: { 'red-cup': false }, hidden: {}, muted: false };
 const ls = new Set<() => void>();
 const emit = () => ls.forEach((l) => l());
 
@@ -24,6 +30,18 @@ export const uiStore = {
   },
   toggleFollow(chainId: string) {
     ui = { ...ui, following: { ...ui.following, [chainId]: !ui.following[chainId] } };
+    emit();
+  },
+  hide(chainId: string, on = true) {
+    ui = { ...ui, hidden: { ...ui.hidden, [chainId]: on } };
+    emit();
+  },
+  setMuted(muted: boolean) {
+    ui = { ...ui, muted };
+    emit();
+  },
+  jumpTo(chainId: string, linkId: string) {
+    ui = { ...ui, jump: { chainId, linkId, n: (ui.jump?.n ?? 0) + 1 } };
     emit();
   },
   setPassed(chainId: string, to: string) {

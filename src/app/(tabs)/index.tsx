@@ -1,26 +1,28 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { FlatList, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, PanResponder, Platform, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Appear } from '@/components/Appear';
-import { Wordmark } from '@/components/Brand';
+import { LinkMark, Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
-import { IconBell, IconBookmark, IconChat, IconDownload, IconPause, IconShare } from '@/components/Icons';
+import { IconBell, IconBookmark, IconChat, IconComment, IconDownload, IconMore, IconPause, IconShare } from '@/components/Icons';
+import { MoreSheet } from '@/components/MoreSheet';
+import { RiffBurst } from '@/components/RiffBurst';
+import { SaveSheet } from '@/components/SaveSheet';
 import { ClipStage } from '@/components/ClipStage';
 import { EditBay } from '@/components/EditBay';
 import { useNavHeight } from '@/components/NavBar';
-import { Press } from '@/components/Press';
+import { haptic, Press } from '@/components/Press';
 import { type Fork, Timeline } from '@/components/Timeline';
 import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
-import { forksOf, isFinished, pad2, pathOf, useSnapshot } from '@/data/store';
+import { forksOf, isFinished, pad2, pathOf, useRepo, useSnapshot } from '@/data/store';
 import type { Chain } from '@/data/types';
-import { captureToPhotos, saveToPhotos } from '@/lib/save';
-import { uiStore, useUI } from '@/lib/ui';
+import { captureToPhotos } from '@/lib/save';
+import { toast, uiStore, useUI } from '@/lib/ui';
 import { useChainClock } from '@/lib/useChainClock';
 import { color, font } from '@/theme/tokens';
 
@@ -46,14 +48,15 @@ export default function Watch() {
     }, []),
   );
 
+  const ui = useUI();
   const chains = useMemo(() => {
-    const list = snap.chains;
+    const list = snap.chains.filter((c) => !ui.hidden[c.id]);
     if (feed === 'friends') {
       const friends = new Set(['yuna', 'priya', 'lucas', 'amara', 'you']);
       return list.filter((c) => c.links.some((l) => friends.has(l.author)) || c.starter === 'you');
     }
     return list;
-  }, [snap.chains, feed]);
+  }, [snap.chains, feed, ui.hidden]);
 
   if (!snap.me.onboarded) return <Redirect href="/first-open" />;
   if (landscape && chains[active]) return <EditBay chain={chains[active]} />;
@@ -91,6 +94,7 @@ function ChainPage({
   setFeed: (f: 'for' | 'friends') => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const ui = useUI();
   const snap = useSnapshot();
   const path = useMemo(() => pathOf(chain, ui.via[chain.id]), [chain, ui.via]);
@@ -107,12 +111,86 @@ function ChainPage({
   const chatUnread = snap.conversations.some((c) => c.unread > 0);
   const frame = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const [capturing, setCapturing] = useState(false);
-  const save = async () => {
-    if (!cur) return;
-    if (cur.media.type === 'video') {
-      await saveToPhotos(cur.media.uri, 'Saved to Photos');
+  const repo = useRepo();
+  const [sheet, setSheet] = useState<'save' | 'more' | null>(null);
+  const [bursts, setBursts] = useState<{ id: number; x: number; y: number }[]>([]);
+  const riffs = snap.riffs[chain.id] ?? { count: 0, mine: false };
+  const comments = snap.comments.filter((c) => c.chainId === chain.id).length;
+
+  // A comment's link chip asks Watch to jump to that link.
+  const jump = ui.jump;
+  const handled = useRef(0);
+  useEffect(() => {
+    if (!jump || jump.chainId !== chain.id || handled.current === jump.n) return;
+    const i = path.findIndex((l) => l.id === jump.linkId);
+    if (i >= 0) {
+      handled.current = jump.n;
+      player.seek(i);
+    } else if (chain.links.some((l) => l.id === jump.linkId)) {
+      uiStore.setVia(chain.id, jump.linkId); // an other take: switch path, then seek on the next pass
+    }
+  }, [jump, chain, path, player]);
+
+  // Swipe sideways between links; vertical stays with the feed.
+  const step = useRef((d: 1 | -1) => {});
+  const swipedAt = useRef(0);
+  step.current = (d) => {
+    const next = player.index + d;
+    if (next < 0) {
+      haptic.thud();
+      player.seek(0);
       return;
     }
+    if (next >= path.length) {
+      haptic.thud();
+      toast(finished ? 'That was the last link' : `That is the newest link. Catch link ${pad2(path.length + 1)}`);
+      return;
+    }
+    haptic.tap();
+    player.seek(next);
+  };
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderRelease: (_, g) => {
+          swipedAt.current = Date.now();
+          if (g.dx < -48 || g.vx < -0.5) step.current(1);
+          else if (g.dx > 48 || g.vx > 0.5) step.current(-1);
+        },
+      }),
+    [],
+  );
+
+  // Single tap pauses, double tap riffs.
+  const lastTap = useRef(0);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onTap = (x: number, y: number) => {
+    const now = Date.now();
+    if (now - swipedAt.current < 400) return; // the end of a swipe is not a tap
+    if (now - lastTap.current < 280) {
+      if (tapTimer.current) clearTimeout(tapTimer.current);
+      tapTimer.current = null;
+      lastTap.current = 0;
+      riff(x, y);
+      return;
+    }
+    lastTap.current = now;
+    tapTimer.current = setTimeout(() => {
+      tapTimer.current = null;
+      player.setPlaying(!player.playing);
+    }, 280);
+  };
+  const riff = (x: number, y: number) => {
+    haptic.success();
+    repo.riff(chain.id);
+    setBursts((b) => [...b.slice(-4), { id: Date.now() + Math.random(), x, y }]);
+  };
+  const dropBurst = useCallback((id: number) => setBursts((b) => b.filter((k) => k.id !== id)), []);
+
+  const saveFrame = async () => {
+    if (!cur) return;
     player.setPlaying(false);
     setCapturing(true);
     await new Promise((r) => setTimeout(r, 80));
@@ -126,7 +204,7 @@ function ChainPage({
 
   return (
     <View style={{ height, backgroundColor: color.ink }}>
-      <View style={{ height: videoH, overflow: 'hidden', backgroundColor: '#2B2630' }}>
+      <View {...pan.panHandlers} style={{ height: videoH, overflow: 'hidden', backgroundColor: '#2B2630' }}>
         <View ref={frame} collapsable={false} style={StyleSheet.absoluteFill}>
           {cur ? <ClipStage link={cur} index={player.index} progress={player.local} playing={active && player.playing} /> : null}
           {capturing && person ? (
@@ -138,11 +216,15 @@ function ChainPage({
         </View>
         <Press
           accessibilityLabel={player.playing ? 'Pause' : 'Play'}
+          accessibilityHint="Double tap to riff. Swipe sideways for the next or previous link"
           hapticOn={null}
           scaleTo={1}
-          onPress={() => player.setPlaying(!player.playing)}
+          onPress={(e) => (Platform.OS === 'web' ? onTap(e.nativeEvent.pageX, e.nativeEvent.pageY) : onTap(e.nativeEvent.locationX, e.nativeEvent.locationY))}
           style={StyleSheet.absoluteFill}
         />
+        {bursts.map((b) => (
+          <RiffBurst key={b.id} x={b.x} y={b.y} onDone={() => dropBurst(b.id)} />
+        ))}
         <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0.8)', 'rgba(21,20,25,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 120 + insets.top }} />
         <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0)', color.ink]} locations={[0, 0.94]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 280 }} />
 
@@ -176,15 +258,23 @@ function ChainPage({
             <IconBookmark c={following ? color.red : color.paper} fill={following ? color.red : 'none'} />
             <Txt style={[styles.railLabel, { color: following ? color.red : color.paper }]}>{following ? 'Following' : 'Follow'}</Txt>
           </Press>
+          <Press accessibilityRole="button" accessibilityState={{ selected: riffs.mine }} accessibilityLabel={`Riff, ${riffs.count}`} hapticOn={null} onPress={() => riff(width / 2, videoH * 0.42)} style={styles.rail}>
+            <View style={{ height: 22, justifyContent: 'center' }}>
+              <LinkMark width={30} first={riffs.mine ? color.paper : color.paper} second={riffs.mine ? color.red : color.smoke} tail={false} />
+            </View>
+            <Txt style={[styles.railLabel, riffs.mine && { color: color.red }]}>{compact(riffs.count)}</Txt>
+          </Press>
           <Press
             accessibilityRole="button"
-            accessibilityLabel="Talk about this chain"
-            onPress={() => chat && router.push({ pathname: '/chat/[id]', params: { id: chat.id } })}
+            accessibilityLabel={`Comments, ${comments}`}
+            onPress={() => {
+              router.push({ pathname: '/comments', params: { chainId: chain.id, linkId: cur?.id ?? '' } });
+            }}
             style={styles.rail}>
-            <IconChat c={color.paper} />
-            <Txt style={styles.railLabel}>{chat ? String(chat.messages.filter((m) => m.author !== 'system').length) : 'Chat'}</Txt>
+            <IconComment c={color.paper} />
+            <Txt style={styles.railLabel}>{comments ? compact(comments) : 'Comment'}</Txt>
           </Press>
-          <Press accessibilityRole="button" accessibilityLabel="Save to Photos" onPress={save} style={styles.rail}>
+          <Press accessibilityRole="button" accessibilityLabel="Save or download" onPress={() => setSheet('save')} style={styles.rail}>
             <IconDownload c={color.paper} />
             <Txt style={styles.railLabel}>Save</Txt>
           </Press>
@@ -195,6 +285,9 @@ function ChainPage({
             style={styles.rail}>
             <IconShare c={color.paper} />
             <Txt style={styles.railLabel}>Share</Txt>
+          </Press>
+          <Press accessibilityRole="button" accessibilityLabel="More" onPress={() => setSheet('more')} style={[styles.rail, { height: 36 }]}>
+            <IconMore c={color.paper} />
           </Press>
         </View>
 
@@ -237,12 +330,16 @@ function ChainPage({
           )}
         </View>
       </View>
+      <SaveSheet visible={sheet === 'save'} onClose={() => setSheet(null)} chain={chain} path={path} index={player.index} onFrame={saveFrame} />
+      <MoreSheet visible={sheet === 'more'} onClose={() => setSheet(null)} chain={chain} chat={chat} />
     </View>
   );
 }
 
+const compact = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
+
 const styles = StyleSheet.create({
-  rail: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  rail: { width: 52, height: 50, alignItems: 'center', justifyContent: 'center', gap: 4 },
   railLabel: { fontFamily: font.bold, fontSize: 10, color: color.paper },
   pause: {
     position: 'absolute',

@@ -1,6 +1,6 @@
-import { laterLinks, PEOPLE, REPLIES, seedActivity, seedChains, seedCollection, seedConversations } from './mock';
+import { laterLinks, PEOPLE, REPLIES, seedActivity, seedChains, seedCollection, seedComments, seedConversations, seedRiffs } from './mock';
 import type { MoodRiffRepository, NewChainInput, Snapshot } from './repository';
-import type { Activity, Chain, Conversation, Link, Media, Message } from './types';
+import type { Activity, Chain, Comment, Conversation, Link, Media, Message } from './types';
 
 const H = 3600_000;
 const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 9)}`;
@@ -11,6 +11,8 @@ export function createMockRepository(): MoodRiffRepository {
     collection: seedCollection(),
     activity: seedActivity(),
     conversations: seedConversations(),
+    comments: seedComments(),
+    riffs: seedRiffs(),
     follows: { noor: true, yuna: true, sam: true },
     me: { id: 'you', onboarded: false, joined: false },
     story: 'waiting',
@@ -157,6 +159,91 @@ export function createMockRepository(): MoodRiffRepository {
 
     markActivityRead() {
       set({ activity: state.activity.map((a) => ({ ...a, unread: false })) });
+    },
+
+    addComment(chainId, text, opts = {}) {
+      const cm: Comment = {
+        id: uid('cm'),
+        chainId,
+        author: 'you',
+        text: text.trim(),
+        at: Date.now(),
+        parentId: opts.parentId,
+        linkId: opts.linkId,
+        likes: 0,
+        liked: false,
+        reactions: {},
+        mine: [],
+      };
+      set({ comments: [...state.comments, cm] });
+      // Someone answers, so the thread feels alive in the prototype.
+      const parent = opts.parentId ? state.comments.find((c) => c.id === opts.parentId) : undefined;
+      const chain = state.chains.find((c) => c.id === chainId);
+      const who = parent && parent.author !== 'you' ? parent.author : chain?.starter !== 'you' ? chain?.starter : undefined;
+      const pool = who ? REPLIES[who] : undefined;
+      if (who && pool) {
+        setTimeout(() => {
+          set({
+            comments: state.comments.map((c) => (c.id === cm.id ? { ...c, likes: c.likes + 1 } : c)).concat({
+              id: uid('cm'),
+              chainId,
+              author: who,
+              text: pool[state.comments.length % pool.length],
+              at: Date.now(),
+              parentId: opts.parentId ?? cm.id,
+              likes: 0,
+              liked: false,
+              reactions: {},
+              mine: [],
+            }),
+          });
+        }, 2600);
+      }
+      return cm;
+    },
+
+    toggleCommentLike(id) {
+      set({ comments: state.comments.map((c) => (c.id === id ? { ...c, liked: !c.liked, likes: c.likes + (c.liked ? -1 : 1) } : c)) });
+    },
+
+    toggleCommentReaction(id, emoji) {
+      set({
+        comments: state.comments.map((c) => {
+          if (c.id !== id) return c;
+          const had = c.mine.includes(emoji);
+          const n = (c.reactions[emoji] ?? 0) + (had ? -1 : 1);
+          const reactions = { ...c.reactions };
+          if (n > 0) reactions[emoji] = n;
+          else delete reactions[emoji];
+          return { ...c, reactions, mine: had ? c.mine.filter((e) => e !== emoji) : [...c.mine, emoji] };
+        }),
+      });
+    },
+
+    togglePin(id) {
+      const target = state.comments.find((c) => c.id === id);
+      if (!target) return;
+      const on = !target.pinned;
+      set({
+        comments: state.comments.map((c) =>
+          c.chainId === target.chainId ? { ...c, pinned: c.id === id ? on : on ? false : c.pinned } : c,
+        ),
+      });
+    },
+
+    deleteComment(id) {
+      set({ comments: state.comments.filter((c) => c.id !== id && c.parentId !== id) });
+    },
+
+    reportComment(id) {
+      // A real backend queues this for review; the prototype hides it for you.
+      set({ comments: state.comments.filter((c) => c.id !== id) });
+    },
+
+    riff(chainId) {
+      const r = state.riffs[chainId] ?? { count: 0, mine: false };
+      if (r.mine) return;
+      set({ riffs: { ...state.riffs, [chainId]: { count: r.count + 1, mine: true } } });
     },
 
     advanceStory() {

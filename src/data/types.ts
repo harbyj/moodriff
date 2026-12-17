@@ -113,3 +113,31 @@ export interface Conversation {
   messages: Message[];
   unread: number;
 }
+
+/**
+ * Public comments on a chain, for the audience. Separate from the crew chat,
+ * which is only for the people who made links.
+ */
+export interface Comment {
+  id: string;
+  chainId: string;
+  author: PersonId;
+  text: string;
+  at: number;
+  /** One level of replies: the comment this answers. */
+  parentId?: string;
+  /** The link the comment is about, shown as a jump chip. */
+  linkId?: string;
+  likes: number;
+  liked: boolean;
+  /** Emoji reaction counts, and the ones you added. */
+  reactions: Record<string, number>;
+  mine: string[];
+  pinned?: boolean;
+}
+
+/** Double-tap reactions on a chain. */
+export interface Riffs {
+  count: number;
+  mine: boolean;
+}

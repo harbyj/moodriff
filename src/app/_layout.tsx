@@ -60,6 +60,7 @@ export default function RootLayout() {
               <Stack.Screen name="inbox" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="comments" options={{ presentation: 'modal' }} />
             </Stack>
             <Toast />
           </ThemeProvider>

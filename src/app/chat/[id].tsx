@@ -61,7 +61,7 @@ export default function Chat() {
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder={conv.kind === 'chain' ? 'Talk to the chain' : `Message ${PEOPLE[conv.with!]?.name}`}
+          placeholder={conv.kind === 'chain' ? 'Talk to the crew' : `Message ${PEOPLE[conv.with!]?.name}`}
           placeholderTextColor={color.smoke}
           selectionColor={color.red}
           multiline
@@ -99,7 +99,7 @@ function Header({ conv, chain, top }: { conv: Conversation; chain?: Chain; top: 
         ) : chain ? (
           <View style={{ flex: 1, gap: 2 }}>
             <Txt numberOfLines={1} style={{ fontFamily: font.heavy, fontSize: 17 }}>{chain.title}</Txt>
-            <Mono size={9}>{`${people.length} PEOPLE · ${path.length} OF ${chain.length} LINKS`}</Mono>
+            <Mono size={9}>{`CREW CHAT · ${people.length} PEOPLE · ${path.length} OF ${chain.length} LINKS`}</Mono>
           </View>
         ) : null}
         {chain ? (

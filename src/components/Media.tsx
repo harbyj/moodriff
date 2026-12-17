@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
 import type { Media } from '@/data/types';
+import { useUI } from '@/lib/ui';
 import { Grain } from './Grain';
 import { Scene } from './Scene';
 
@@ -35,6 +36,10 @@ function VideoClip({ uri, still, playing }: { uri: string; still?: number; playi
     p.muted = false;
   });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  const { muted } = useUI();
+  useEffect(() => {
+    player.muted = muted;
+  }, [muted, player]);
   useEffect(() => {
     if (status !== 'readyToPlay') return;
     if (still !== undefined) {

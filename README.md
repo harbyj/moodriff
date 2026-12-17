@@ -26,10 +26,15 @@ To preview in a desktop browser instead: `npx expo start --web` (the camera fall
 - **Wrapped**: end credits with every link, city and continent, plus share/export.
 - **Start something**: chain or collection, invitation, length, mood, who catches first.
 - **Daily collection**: grid and montage; add your own photo from the camera or library.
+- **Swipe sideways** on the video for the next or previous link. **Double tap** to riff (the chain's reaction).
+- **Save** sheet: the full clip as an MP4 with the moodriff mark and credit, the whole chain cut together with end credits, a still frame, share the video file, copy link.
+- **Comments** (the audience): threaded replies, likes, emoji reactions, pin (starter only), Top/New, filter by link, tag a link so people can jump to it, @mentions, delete, report. Long-press a comment for the menu.
+- **Crew chat** (only the people who made links) lives in the "…" menu and the inbox. The "…" menu also has mute, not interested and report.
 
 ## Prototype notes
 
 - Footage from other people is drawn stand-in scenes (the red cup moving left to right through each city's light). Anything you record is real video and plays in the chain.
+- Stand-in clips and whole-chain films are real MP4 files in `assets/clips` and `assets/films`, rendered by `scripts/render-clips.js` from the `/render` web route. Cutting a chain that contains your own real recording needs the server, and the Save sheet says so.
 - Data is in memory and resets when the app reloads. The backend is behind `src/data/repository.ts`; `src/data/mockRepository.ts` is the in-memory version. A real API client implements the same interface.
 
 ## Structure

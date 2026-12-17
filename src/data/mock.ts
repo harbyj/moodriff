@@ -1,4 +1,4 @@
-import type { Activity, Chain, Collection, Conversation, Link, Person, SceneSpec } from './types';
+import type { Activity, Chain, Collection, Comment, Conversation, Link, Person, SceneSpec } from './types';
 
 // A globally diverse cast. "you" is the person holding the phone.
 export const PEOPLE: Record<string, Person> = {
@@ -90,10 +90,10 @@ function redCup(): Chain {
 
 function doorway(): Chain {
   const id = 'doorway';
-  const a = link(id, 'yuna', null, 3.0, SCENES.osakaNeon, 40);
-  const b = link(id, 'lucas', a.id, 4.4, SCENES.saoPauloPark, 30);
-  const c = link(id, 'elif', b.id, 3.6, SCENES.mumbaiTable, 22);
-  const d = link(id, 'kenji', c.id, 4.0, SCENES.baNight, 12);
+  const a = link(id, 'yuna', null, 3.0, SCENES.osakaNeon, 40, 'dw-yuna');
+  const b = link(id, 'lucas', a.id, 4.4, SCENES.saoPauloPark, 30, 'dw-lucas');
+  const c = link(id, 'elif', b.id, 3.6, SCENES.mumbaiTable, 22, 'dw-elif');
+  const d = link(id, 'kenji', c.id, 4.0, SCENES.baNight, 12, 'dw-kenji');
   return {
     id,
     title: 'Tiny dance in a doorway',
@@ -111,9 +111,9 @@ function doorway(): Chain {
 
 function window_(): Chain {
   const id = 'window';
-  const a = link(id, 'elif', null, 4.6, SCENES.istanbulTable, 14);
-  const b = link(id, 'sofia', a.id, 3.9, SCENES.seoulWindow, 6);
-  const c = link(id, 'priya', b.id, 4.2, SCENES.mumbaiTable, 2);
+  const a = link(id, 'elif', null, 4.6, SCENES.istanbulTable, 14, 'wn-elif');
+  const b = link(id, 'sofia', a.id, 3.9, SCENES.seoulWindow, 6, 'wn-sofia');
+  const c = link(id, 'priya', b.id, 4.2, SCENES.mumbaiTable, 2, 'wn-priya');
   return {
     id,
     title: 'Morning light, one window each',
@@ -143,7 +143,7 @@ export function laterLinks(chainId: string, afterId: string): Link[] {
   ];
   let parent = afterId;
   return order.map(([who, scene, d], i) => {
-    const l = link(chainId, who, parent, d, scene, 2 - i * 0.3);
+    const l = link(chainId, who, parent, d, scene, 2 - i * 0.3, `${chainId}-later-${who}`);
     parent = l.id;
     return l;
   });
@@ -262,3 +262,31 @@ export const REPLIES: Record<string, string[]> = {
   amara: ['First chain, so excited', 'How long do I have?'],
   mateo: ['Jajaja', 'Bien'],
 };
+
+export function seedComments(): Comment[] {
+  const t = Date.now();
+  const c = (
+    id: string,
+    chainId: string,
+    author: string,
+    text: string,
+    minsAgo: number,
+    extra: Partial<Comment> = {},
+  ): Comment => ({ id, chainId, author, text, at: t - minsAgo * M, likes: 0, liked: false, reactions: {}, mine: [], ...extra });
+  return [
+    c('cm1', 'red-cup', 'kenji', 'The whip from Doha to Mexico City is so clean. How did you two line up the cup?', 180, { linkId: 'rc-mateo', likes: 41, reactions: { '🔥': 12, '😮': 3 }, pinned: true }),
+    c('cm1a', 'red-cup', 'mateo', 'Ten takes and a lot of tortillas', 170, { parentId: 'cm1', likes: 19, reactions: { '😂': 8 } }),
+    c('cm1b', 'red-cup', 'noor', '@kenji rule one helped. The cup never touches the floor', 160, { parentId: 'cm1', likes: 7 }),
+    c('cm2', 'red-cup', 'sofia', 'London drizzle is the best link so far', 90, { linkId: 'rc-sam', likes: 23, reactions: { '❤️': 9 } }),
+    c('cm3', 'red-cup', 'priya', 'Ada’s take should get its own chain', 55, { linkId: 'rc-ada', likes: 12, reactions: { '👏': 4 } }),
+    c('cm3a', 'red-cup', 'ada', 'Working on it. Nairobi sequel soon', 50, { parentId: 'cm3', likes: 6 }),
+    c('cm4', 'red-cup', 'elif', 'Who catches it next? Istanbul is ready', 12, { likes: 3 }),
+    c('cm5', 'doorway', 'sam', 'Kenji’s train door is perfect timing', 70, { linkId: 'dw-kenji', likes: 18, reactions: { '🔥': 5 } }),
+    c('cm6', 'doorway', 'amara', 'Fridge door counts, I am joining', 30, { likes: 4 }),
+    c('cm7', 'window', 'lucas', 'That light in Buenos Aires', 40, { linkId: 'wn-sofia', likes: 15, reactions: { '❤️': 6 } }),
+  ];
+}
+
+export function seedRiffs(): Record<string, { count: number; mine: boolean }> {
+  return { 'red-cup': { count: 1284, mine: false }, doorway: { count: 642, mine: false }, window: { count: 377, mine: false } };
+}

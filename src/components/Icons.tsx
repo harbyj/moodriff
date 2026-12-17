@@ -122,3 +122,74 @@ export const IconGear = ({ size = 20, c = '#fff' }: P) => (
     <Path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />
   </Svg>
 );
+export const IconComment = ({ size = 22, c = '#fff', fill = 'none' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5V16.5h0a2 2 0 0 1-2-2z" />
+    <Path d="M8.5 9.5h7M8.5 12.5h4.5" strokeLinecap="round" />
+  </Svg>
+);
+export const IconMore = ({ size = 22, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill={c}>
+    <Circle cx={6} cy={12} r={1.8} />
+    <Circle cx={12} cy={12} r={1.8} />
+    <Circle cx={18} cy={12} r={1.8} />
+  </Svg>
+);
+export const IconHeart = ({ size = 16, c = '#fff', fill = 'none' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={c} strokeWidth={1.8} strokeLinejoin="round">
+    <Path d="M12 19.5S4.5 15 4.5 9.6A3.9 3.9 0 0 1 12 7.9a3.9 3.9 0 0 1 7.5 1.7C19.5 15 12 19.5 12 19.5z" />
+  </Svg>
+);
+export const IconSound = ({ size = 20, c = '#fff', fill }: P & { fill?: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" fill={fill ?? 'none'} />
+    <Path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </Svg>
+);
+export const IconMute = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
+    <Path d="M16 9.5l5 5M21 9.5l-5 5" />
+  </Svg>
+);
+export const IconFilm = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Rect x={3.5} y={5} width={17} height={14} rx={2.5} />
+    <Path d="M3.5 9h17M3.5 15h17M8 5v4M12 5v4M16 5v4M8 15v4M12 15v4M16 15v4" />
+  </Svg>
+);
+export const IconFrame = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Rect x={4} y={4.5} width={16} height={15} rx={2.5} />
+    <Path d="M4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17.5" />
+    <Circle cx={15.5} cy={9} r={1.5} />
+  </Svg>
+);
+export const IconLinkCopy = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinecap="round">
+    <Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+    <Path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </Svg>
+);
+export const IconFlag = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Path d="M6 20.5V4.5M6 5h11l-2.5 4L17 13H6" />
+  </Svg>
+);
+export const IconEyeOff = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinecap="round">
+    <Path d="M3.5 12S6.5 6.5 12 6.5 20.5 12 20.5 12 17.5 17.5 12 17.5 3.5 12 3.5 12z" />
+    <Circle cx={12} cy={12} r={2.6} />
+    <Path d="M5 19L19 5" />
+  </Svg>
+);
+export const IconPin = ({ size = 14, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+    <Path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7" />
+  </Svg>
+);
+export const IconTrash = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinecap="round">
+    <Path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" />
+  </Svg>
+);

@@ -1,4 +1,4 @@
-import type { Activity, Chain, Collection, Conversation, Link, Media, Mood } from './types';
+import type { Activity, Chain, Collection, Comment, Conversation, Link, Media, Mood, Riffs } from './types';
 
 /**
  * Everything the UI needs from a backend. The prototype uses an in-memory
@@ -10,6 +10,8 @@ export interface Snapshot {
   collection: Collection;
   activity: Activity[];
   conversations: Conversation[];
+  comments: Comment[];
+  riffs: Record<string, Riffs>;
   /** People you follow. */
   follows: Record<string, boolean>;
   me: { id: 'you'; onboarded: boolean; joined: boolean };
@@ -40,6 +42,16 @@ export interface MoodRiffRepository {
   createChain(input: NewChainInput): Chain;
   addPhoto(uri: string | undefined, caption: string): void;
   markActivityRead(): void;
+
+  addComment(chainId: string, text: string, opts?: { parentId?: string; linkId?: string }): Comment;
+  toggleCommentLike(commentId: string): void;
+  toggleCommentReaction(commentId: string, emoji: string): void;
+  /** Only the chain's starter can pin, one comment per chain. */
+  togglePin(commentId: string): void;
+  deleteComment(commentId: string): void;
+  reportComment(commentId: string): void;
+  /** Double-tap. Adds a riff; a second double-tap does not remove it. */
+  riff(chainId: string): void;
   /** Prototype only: fast-forward time so the next part of the story arrives. */
   advanceStory(): void;
 }
