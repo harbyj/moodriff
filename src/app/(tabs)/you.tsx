@@ -2,9 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appear } from '@/components/Appear';
 import { LinkMark, Seam, Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
 import { IconChevron, IconCut, IconFastForward, IconMenu, IconPhoto, IconPlay } from '@/components/Icons';
@@ -114,9 +115,9 @@ export default function You() {
           {snap.activity
             .filter((a) => a.kind !== 'caught' && !(a.kind === 'open' && !handoff))
             .map((a, k) => (
-              <Animated.View key={a.id} entering={FadeInDown.delay(k * 60)}>
+              <Appear key={a.id} y={10} delay={k * 60}>
                 <Row a={a} />
-              </Animated.View>
+              </Appear>
             ))}
           {snap.activity.some((a) => a.kind === 'daily') ? null : (<Row
             a={{ id: 'daily', kind: 'daily', title: `Today: ${snap.collection.prompt.toLowerCase()}`, meta: `${snap.collection.total.toLocaleString('en-US')} PHOTOS · CLOSES TONIGHT`, at: 0, unread: false }}

@@ -1,10 +1,11 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appear } from '@/components/Appear';
 import { Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
 import { IconBell, IconBookmark, IconPause, IconShare } from '@/components/Icons';
@@ -112,9 +113,9 @@ function ChainPage({
         <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0)', color.ink]} locations={[0, 0.94]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 280 }} />
 
         {!player.playing ? (
-          <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(120)} pointerEvents="none" style={styles.pause}>
+          <Appear duration={120} scale={0.85} pointerEvents="none" style={styles.pause}>
             <IconPause size={22} c={color.ink} />
-          </Animated.View>
+          </Appear>
         ) : null}
 
         <View style={{ position: 'absolute', top: insets.top + 4, left: 20, right: 8, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -156,10 +157,10 @@ function ChainPage({
             {!onCut ? <Mono c={color.ash} size={9}>· OTHER TAKE</Mono> : null}
           </View>
           {person ? (
-            <Animated.View key={cur!.id} entering={FadeInDown.duration(380).springify().damping(18)} style={{ gap: 8 }}>
+            <Appear key={cur!.id} y={18} spring style={{ gap: 8 }}>
               <Txt v="display" style={{ lineHeight: 58 }}>{person.name}</Txt>
               <Mono c={color.ash}>{`LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)} · ${person.city}`}</Mono>
-            </Animated.View>
+            </Appear>
           ) : null}
         </View>
       </View>

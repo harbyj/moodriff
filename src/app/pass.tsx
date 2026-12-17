@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { FadeIn, SlideInDown, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appear } from '@/components/Appear';
 import { LinkMark, Seam } from '@/components/Brand';
 import { Button, Radio, RoundButton } from '@/components/Buttons';
 import { IconClock } from '@/components/Icons';
@@ -137,20 +138,22 @@ function PassedSheet({ name, bottom }: { name: string; bottom: number }) {
   const mm = pad2(Math.floor((left % 3600) / 60));
   const ss = pad2(left % 60);
   return (
-    <Animated.View
-      entering={SlideInDown.springify().damping(18).stiffness(160)}
+    <Appear
+      y={320}
+      spring
+      to={1}
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 26, paddingHorizontal: 20, paddingBottom: bottom + 14, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: color.red, gap: 6 }}>
       <Animated.View style={[{ alignSelf: 'flex-start' }, mark]}>
         <LinkMark width={58} first={color.paper} second={color.ink} />
       </Animated.View>
       <Txt style={{ marginTop: 10, fontFamily: font.heavy, fontSize: 30, letterSpacing: -0.9, color: color.ink }}>{`Passed to ${name}`}</Txt>
-      <Animated.View entering={FadeIn.delay(250)}>
+      <Appear delay={250}>
         <Txt style={{ fontFamily: font.monoMedium, fontSize: 12, letterSpacing: 1, color: color.ink }}>{`${hh}:${mm}:${ss} LEFT TO CATCH IT`}</Txt>
-      </Animated.View>
+      </Appear>
       <Button tone="ink" height={50} style={{ marginTop: 22 }} label="See what happens next" onPress={() => {
         router.dismissAll();
         router.navigate('/you');
       }} />
-    </Animated.View>
+    </Appear>
   );
 }

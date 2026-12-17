@@ -2,10 +2,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appear } from '@/components/Appear';
 import { Button, RoundButton } from '@/components/Buttons';
 import { IconPlus } from '@/components/Icons';
 import { PhotoTile } from '@/components/PhotoTile';
@@ -65,7 +66,7 @@ export default function Daily() {
         </View>
 
         {tab === 'grid' ? (
-          <Animated.View entering={FadeIn.duration(180)} style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <Appear duration={180} style={{ marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {!mine ? (
               <Press accessibilityRole="button" accessibilityLabel="Add your photo" hapticOn="thud" onPress={add} style={[styles.tile, { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.red, alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
                 <IconPlus size={20} c={color.blush} w={2.2} />
@@ -73,12 +74,12 @@ export default function Daily() {
               </Press>
             ) : null}
             {collection.photos.map((p, k) => (
-              <Animated.View key={p.id} entering={k === 0 && p.author === 'you' ? ZoomIn.springify() : undefined} style={[styles.tile, { overflow: 'hidden' }, p.author === 'you' && { borderWidth: 2, borderColor: color.red }]}>
+              <Appear key={p.id} scale={k === 0 && p.author === 'you' ? 0.6 : 1} spring style={[styles.tile, { overflow: 'hidden' }, p.author === 'you' && { borderWidth: 2, borderColor: color.red }]}>
                 <PhotoTile photo={p} variant={k} />
                 <Txt style={styles.city}>{p.author === 'you' ? 'YOU · LISBON' : p.city.toUpperCase()}</Txt>
-              </Animated.View>
+              </Appear>
             ))}
-          </Animated.View>
+          </Appear>
         ) : (
           <Montage />
         )}
@@ -106,8 +107,8 @@ function Montage() {
   const z = useAnimatedStyle(() => ({ transform: [{ scale: zoom.value }] }));
   const p = photos[i];
   return (
-    <Animated.View entering={FadeIn.duration(180)} style={{ marginTop: 12, height: 440, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2B2630' }}>
-      <Animated.View key={p.id} entering={FadeIn.duration(90)} exiting={FadeOut.duration(90)} style={[StyleSheet.absoluteFill, z]}>
+    <Appear duration={180} style={{ marginTop: 12, height: 440, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2B2630' }}>
+      <Animated.View key={p.id} style={[StyleSheet.absoluteFill, z]}>
         <PhotoTile photo={p} variant={i} />
       </Animated.View>
       <LinearGradient colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.95)']} locations={[0, 0.8]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 160 }} />
@@ -120,7 +121,7 @@ function Montage() {
           ))}
         </View>
       </View>
-    </Animated.View>
+    </Appear>
   );
 }
 

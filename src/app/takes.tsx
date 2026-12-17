@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { LinearTransition } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Radio, RoundButton } from '@/components/Buttons';
@@ -75,7 +75,6 @@ export default function Takes() {
               return (
                 <Animated.View
                   key={o.id}
-                  layout={LinearTransition}
                   style={{ position: 'absolute', left: 0, top: k * 14, height: 12, width: `${w}%`, borderRadius: 3, backgroundColor: pick === o.id ? color.paper : '#3A3940' }}
                 />
               );

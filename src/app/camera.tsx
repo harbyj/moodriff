@@ -3,20 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  FadeIn,
-  FadeOut,
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appear } from '@/components/Appear';
 import { Seam } from '@/components/Brand';
 import { Button, RoundButton } from '@/components/Buttons';
 import { Grain } from '@/components/Grain';
@@ -152,7 +142,10 @@ export default function Camera() {
   const done = phase === 'done';
   const shown = done ? clip?.duration ?? 0 : secs;
 
-  const dot = useDerivedValue(() => withTiming(rec ? 28 : 62, { duration: 220, easing: Easing.bezier(0.16, 1, 0.3, 1) }), [rec]);
+  const dot = useSharedValue(62);
+  useEffect(() => {
+    dot.value = withTiming(rec ? 28 : 62, { duration: 220, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  }, [rec, dot]);
   const dotStyle = useAnimatedStyle(() => ({ width: dot.value, height: dot.value, borderRadius: 6 + ((dot.value - 28) / 34) * 25 }));
   const bar = useAnimatedStyle(() => ({ width: `${(elapsed.value / MAX) * 100}%` }));
   const tally = useSharedValue(1);
@@ -182,9 +175,9 @@ export default function Camera() {
 
         {/* Ghost of the previous link's last frame */}
         {parent && ghost && !done ? (
-          <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(200)} pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.38 }]}>
+          <Appear duration={200} to={0.38} pointerEvents="none" style={StyleSheet.absoluteFill}>
             <MediaView media={parent.media} still={0.93} grain={0} />
-          </Animated.View>
+          </Appear>
         ) : null}
         {!done ? <Grain opacity={0.1} /> : null}
 
@@ -220,7 +213,7 @@ export default function Camera() {
 
         {/* Permission ask */}
         {!granted && !standIn && camPerm ? (
-          <Animated.View entering={FadeIn} style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }]}>
+          <Appear style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }]}>
             <Txt style={{ fontFamily: font.heavy, fontSize: 26, letterSpacing: -0.8, textAlign: 'center' }}>Your camera catches the cup</Txt>
             <Txt v="body" style={{ textAlign: 'center' }}>
               MoodRiff records 2 to 6 seconds at a time, only while you hold record. Nothing is shared until you pass it on.
@@ -240,7 +233,7 @@ export default function Camera() {
               )}
               <Button tone="outline" height={46} label="Use a stand-in clip" onPress={() => setStandIn(true)} />
             </View>
-          </Animated.View>
+          </Appear>
         ) : null}
 
         {/* Top bar */}
@@ -288,7 +281,7 @@ export default function Camera() {
           ) : null}
           <View style={{ flex: 1, height: 24, borderRadius: 5, backgroundColor: color.panel, overflow: 'hidden' }}>
             <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color.red }, bar]} />
-            <View style={{ position: 'absolute', left: `${(MIN / MAX) * 100}%`, top: 0, bottom: 0, borderLeftWidth: 1, borderStyle: 'dashed', borderColor: color.smoke }} />
+            <View style={{ position: 'absolute', left: `${(MIN / MAX) * 100}%`, top: 0, bottom: 0, width: 1, backgroundColor: color.smoke, opacity: 0.7 }} />
             <Txt style={[styles.tick, { left: `${(MIN / MAX) * 100}%`, paddingLeft: 4 }]}>2S</Txt>
             <Txt style={[styles.tick, { right: 4 }]}>6S</Txt>
             <Txt style={[styles.tick, { left: 6, color: color.ink }]}>{`LINK ${pad2(slotNumber)}`}</Txt>
@@ -313,11 +306,11 @@ export default function Camera() {
           </Press>
           <View style={{ width: 96, alignItems: 'flex-end' }}>
             {done ? (
-              <Animated.View entering={FadeIn.duration(200)}>
+              <Appear duration={200}>
                 <Press accessibilityRole="button" onPress={useIt} hapticOn="thud" style={{ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: color.paper, justifyContent: 'center' }}>
                   <Txt style={{ fontFamily: font.bold, fontSize: 14, color: color.ink }}>Use it</Txt>
                 </Press>
-              </Animated.View>
+              </Appear>
             ) : granted ? (
               <Press accessibilityLabel="Flip camera" onPress={() => setFacing(facing === 'back' ? 'front' : 'back')} disabled={rec} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: color.panel, alignItems: 'center', justifyContent: 'center' }}>
                 <IconFlip c={color.paper} />

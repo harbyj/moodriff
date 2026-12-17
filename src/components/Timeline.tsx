@@ -157,7 +157,7 @@ export function Timeline({
               accessibilityLabel={`Another take branches off after ${PEOPLE[path[f.afterIndex]?.author]?.name}`}
               onPress={() => onFork?.(f)}
               style={{ position: 'absolute', left: x, top: 72, height: 32, flexDirection: 'row', alignItems: 'center' }}>
-              <View style={{ position: 'absolute', left: -4, top: -8, width: 1, height: 24, borderLeftWidth: 1, borderStyle: 'dashed', borderColor: color.smoke }} />
+              <View style={{ position: 'absolute', left: -4, top: -8, width: 1, height: 24, backgroundColor: color.smoke, opacity: 0.7 }} />
               <View style={{ width: clipWidth(f.take), height: 32, borderRadius: 6, backgroundColor: f.take.tone, paddingHorizontal: 6, justifyContent: 'center' }}>
                 <Txt numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 10 }}>{PEOPLE[f.take.author]?.name}</Txt>
               </View>

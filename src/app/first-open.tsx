@@ -2,9 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, SlideInDown, SlideOutDown, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appear } from '@/components/Appear';
 import { LinkMark, Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
 import { MediaView } from '@/components/Media';
@@ -58,17 +59,17 @@ export default function FirstOpen() {
         )}
       </View>
 
-      <Animated.View key={cur.id} entering={FadeInDown.duration(380)} pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, top: '44%', gap: 6 }}>
+      <Appear key={cur.id} y={16} duration={380} pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, top: '44%', gap: 6 }}>
         <Mono c={color.blush}>{`${chain.title} · LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)}`}</Mono>
         <Txt style={{ fontFamily: font.heavy, fontSize: 48, lineHeight: 50, letterSpacing: -1.9 }}>{person.name}</Txt>
         <Mono c={color.ash}>{player.index === 0 ? `${person.city} · STARTED THIS CHAIN` : `${person.city} · CAUGHT IT FROM ${PEOPLE[path[player.index - 1].author].name}`}</Mono>
-      </Animated.View>
+      </Appear>
 
       {hint ? (
-        <Animated.View
-          entering={SlideInDown.delay(900).springify().damping(18)}
-          exiting={SlideOutDown.duration(220)}
-          accessibilityRole="alert"
+        <Appear
+          y={360}
+          delay={900}
+          spring
           style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12, paddingTop: 22, paddingHorizontal: 20, paddingBottom: 20, borderRadius: 22, backgroundColor: color.paper, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <LinkMark width={40} first={color.ink} tail={false} />
@@ -80,14 +81,14 @@ export default function FirstOpen() {
             Everyone adds a few seconds, then passes it on. Watch as long as you like. No account needed.
           </Txt>
           <Button tone="ink" height={50} style={{ marginTop: 6 }} label="Got it, keep watching" onPress={() => setHint(false)} />
-        </Animated.View>
+        </Appear>
       ) : (
-        <Animated.View entering={FadeIn.duration(250)} exiting={FadeOut} style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 12, gap: 12 }}>
+        <Appear duration={250} style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 12, gap: 12 }}>
           <Button chain label={`Join to catch link ${next}`} onPress={join} />
           <Press accessibilityRole="button" onPress={() => setHint(true)} style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Txt style={{ fontFamily: font.semibold, fontSize: 14, color: color.ash }}>What’s a chain?</Txt>
           </Press>
-        </Animated.View>
+        </Appear>
       )}
     </View>
   );

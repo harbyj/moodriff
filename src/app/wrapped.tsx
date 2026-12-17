@@ -2,9 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { ScrollView, Share, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Appear } from '@/components/Appear';
 import { Wordmark } from '@/components/Brand';
 import { Button, RoundButton } from '@/components/Buttons';
 import { IconPlay } from '@/components/Icons';
@@ -49,7 +50,7 @@ export default function Wrapped() {
             <Mono c={color.ash}>{`FINISHED · ${timecode(total)}`}</Mono>
           </View>
         </View>
-        <Animated.View entering={FadeIn.duration(600)} style={{ marginTop: -170, alignItems: 'center', gap: 10 }}>
+        <Appear duration={600} style={{ marginTop: -170, alignItems: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Mono c={color.ash}>A</Mono>
             <Wordmark size={18} />
@@ -59,17 +60,17 @@ export default function Wrapped() {
             {`${words.slice(0, mid).join(' ')}\n${words.slice(mid).join(' ')}`}
           </Txt>
           <Mono size={9}>{`${path.length} LINKS · ${cities.size} CITIES · ${continents.size} CONTINENTS`}</Mono>
-        </Animated.View>
+        </Appear>
 
         <View style={{ marginTop: 26, paddingHorizontal: 28, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }}>
           {path.map((l, k) => {
             const p = PEOPLE[l.author];
             return (
-              <Animated.View key={l.id} entering={FadeInDown.delay(500 + k * 140).duration(500)} style={{ width: '50%', alignItems: 'center', gap: 2 }}>
+              <Appear key={l.id} y={14} delay={500 + k * 140} duration={500} style={{ width: '50%', alignItems: 'center', gap: 2 }}>
                 <Mono size={8} style={{ letterSpacing: 1.1 }}>{`LINK ${pad2(k + 1)}${k === 0 ? ' · STARTER' : ''}`}</Mono>
                 <Txt style={{ fontFamily: font.heavy, fontSize: 19, letterSpacing: -0.4, color: l.author === 'you' ? color.blush : color.paper }}>{p.name}</Txt>
                 <Mono c={color.ash} size={9}>{l.author === 'you' ? 'LISBON' : p.city}</Mono>
-              </Animated.View>
+              </Appear>
             );
           })}
         </View>
