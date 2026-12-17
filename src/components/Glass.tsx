@@ -31,7 +31,7 @@ export function Glass({
   const wash = tone === 'light' ? 'rgba(255,255,255,0.14)' : tone === 'solid' ? 'rgba(40,39,46,0.72)' : 'rgba(28,27,33,0.36)';
   return (
     <View style={[{ isolation: 'isolate', borderRadius: radius, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: tone === 'light' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.13)' }, style]}>
-      <BlurView intensity={intensity} tint="dark" style={[StyleSheet.absoluteFill, BEHIND]} pointerEvents="none" />
+      {intensity > 0 ? <BlurView intensity={intensity} tint="dark" style={[StyleSheet.absoluteFill, BEHIND]} pointerEvents="none" /> : null}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, BEHIND, { backgroundColor: wash }]} />
       <View pointerEvents="none" style={[BEHIND, { position: 'absolute', left: radius / 2, right: radius / 2, top: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.16)' }]} />
       {children}
@@ -68,26 +68,24 @@ export function Segmented<T extends string>({
 }) {
   const [frames, setFrames] = useState<Record<string, { x: number; w: number }>>({});
   const x = useRef(new Animated.Value(0)).current;
-  const w = useRef(new Animated.Value(0)).current;
   const placed = useRef(false);
   const f = frames[value];
   useEffect(() => {
     if (!f) return;
     if (!placed.current || reduced()) {
       x.setValue(f.x);
-      w.setValue(f.w);
       placed.current = true;
       return;
     }
-    const cfg = { damping: 20, stiffness: 260, mass: 0.9, useNativeDriver: false };
-    Animated.parallel([Animated.spring(x, { toValue: f.x, ...cfg }), Animated.spring(w, { toValue: f.w, ...cfg })]).start();
-  }, [f?.x, f?.w, x, w, f]);
+    // Native driver: the lozenge slides on the UI thread, the tap is handled at once.
+    Animated.spring(x, { toValue: f.x, damping: 22, stiffness: 340, mass: 0.7, useNativeDriver: true }).start();
+  }, [f?.x, x, f]);
   return (
     <Glass radius={height / 2} tone={tone} style={{ height, flexDirection: 'row', alignItems: 'center', padding: 4, gap: 2, alignSelf: stretch ? 'stretch' : 'flex-start' }}>
       {f ? (
         <Animated.View
           pointerEvents="none"
-          style={{ position: 'absolute', top: 4, left: 0, height: height - 8, borderRadius: (height - 8) / 2, backgroundColor: 'rgba(255,255,255,0.2)', width: w, transform: [{ translateX: x }] }}
+          style={{ position: 'absolute', top: 4, left: 0, height: height - 8, borderRadius: (height - 8) / 2, backgroundColor: 'rgba(255,255,255,0.2)', width: f.w, transform: [{ translateX: x }] }}
         />
       ) : null}
       {items.map((it) => {
@@ -114,7 +112,8 @@ export function Segmented<T extends string>({
 /** Small glass chip for tags (mood, link number). */
 export function GlassChip({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <Glass tone="light" radius={12} style={[{ height: 24, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }, style]}>
+    // Small tags skip the live blur (cheap tint only): fewer blur layers over moving video.
+    <Glass tone="light" intensity={0} radius={12} style={[{ backgroundColor: 'rgba(40,39,46,0.55)', height: 24, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }, style]}>
       {children}
     </Glass>
   );

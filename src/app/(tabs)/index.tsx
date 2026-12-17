@@ -1,7 +1,7 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { Pop, Swap } from '@/components/Motion';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, PanResponder, Platform, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { Glass, GlassButton, GlassChip, Segmented } from '@/components/Glass';
 import { LinkMark, Wordmark } from '@/components/Brand';
 import { IconBookmark, IconClose, IconComment, IconDownload, IconMore, IconPause, IconSearch, IconShare, IconSpark } from '@/components/Icons';
 import { Sheet } from '@/components/Sheet';
+import { Thumb } from '@/components/Thumb';
 import { extras, useExtras, VIBES } from '@/lib/extras';
 import { MoreSheet } from '@/components/MoreSheet';
 import { RiffBurst } from '@/components/RiffBurst';
@@ -103,9 +104,18 @@ export default function Watch() {
         decelerationRate="fast"
         getItemLayout={(_, i) => ({ length: pageH, offset: pageH * i, index: i })}
         onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.y / pageH))}
-        renderItem={({ item, index }) => (
-          <ChainPage chain={item} height={pageH} active={(focused || !!ui.overlay) && index === active} />
-        )}
+        // Only the page on screen and its neighbours carry video, blur and controls.
+        windowSize={3}
+        initialNumToRender={1}
+        maxToRenderPerBatch={2}
+        removeClippedSubviews={Platform.OS !== 'web'}
+        renderItem={({ item, index }) =>
+          Math.abs(index - active) <= 1 ? (
+            <ChainPage chain={item} height={pageH} active={(focused || !!ui.overlay) && index === active} />
+          ) : (
+            <View style={{ height: pageH, backgroundColor: color.ink }}>{item.links[0] ? <Thumb link={pathOf(item)[0] ?? item.links[0]} style={StyleSheet.absoluteFill} /> : null}</View>
+          )
+        }
         ListEmptyComponent={
           <View style={{ height: pageH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, gap: 14 }}>
             <Txt style={{ fontFamily: font.black, fontSize: 24, textAlign: 'center', letterSpacing: -0.6 }}>Nothing here yet</Txt>
@@ -144,7 +154,7 @@ export default function Watch() {
   );
 }
 
-function ChainPage({ chain, height, active }: { chain: Chain; height: number; active: boolean }) {
+const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Chain; height: number; active: boolean }) {
   const ex = useExtras();
   const kept = !!ex.saved[chain.id];
   const insets = useSafeAreaInsets();
@@ -218,22 +228,21 @@ function ChainPage({ chain, height, active }: { chain: Chain; height: number; ac
 
   // Single tap pauses, double tap riffs.
   const lastTap = useRef(0);
-  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wasPlaying = useRef(true);
   const onTap = (x: number, y: number) => {
     const now = Date.now();
     if (now - swipedAt.current < 400) return; // the end of a swipe is not a tap
-    if (now - lastTap.current < 280) {
-      if (tapTimer.current) clearTimeout(tapTimer.current);
-      tapTimer.current = null;
+    if (now - lastTap.current < 300) {
+      // Second tap: undo the pause the first tap made, and riff.
       lastTap.current = 0;
+      player.setPlaying(wasPlaying.current);
       riff(x, y);
       return;
     }
+    // First tap acts at once (no waiting to see if a second tap follows).
     lastTap.current = now;
-    tapTimer.current = setTimeout(() => {
-      tapTimer.current = null;
-      player.setPlaying(!player.playing);
-    }, 280);
+    wasPlaying.current = player.playing;
+    player.setPlaying(!player.playing);
   };
   const riff = (x: number, y: number) => {
     haptic.success();
@@ -399,7 +408,7 @@ function ChainPage({ chain, height, active }: { chain: Chain; height: number; ac
       <MoreSheet visible={sheet === 'more'} onClose={() => setSheet(null)} chain={chain} chat={chat} following={following} />
     </View>
   );
-}
+});
 
 type Feed = 'for' | 'join' | 'following';
 

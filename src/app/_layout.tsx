@@ -48,7 +48,7 @@ export default function RootLayout() {
         <MoodRiffProvider>
           <ThemeProvider value={theme}>
             <StatusBar style="light" />
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ink }, animation: 'slide_from_right', animationDuration: 320, gestureEnabled: true, fullScreenGestureEnabled: true }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ink }, animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="first-open" options={{ animation: 'fade' }} />
               <Stack.Screen name="takes" options={{ animation: 'slide_from_bottom' }} />

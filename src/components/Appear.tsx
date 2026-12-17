@@ -13,7 +13,7 @@ export function Appear({
   y = 0,
   scale = 1,
   delay = 0,
-  duration = 280,
+  duration = 220,
   to = 1,
   spring = false,
   pointerEvents,

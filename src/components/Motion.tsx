@@ -5,7 +5,7 @@ import { curve, reduced, useReducedMotion } from '@/lib/motion';
 import { Appear } from './Appear';
 
 /** Children slide up one after another. */
-export function Stagger({ children, step = 45, y = 12, start = 0 }: { children: ReactNode; step?: number; y?: number; start?: number }) {
+export function Stagger({ children, step = 25, y = 12, start = 0 }: { children: ReactNode; step?: number; y?: number; start?: number }) {
   return (
     <>
       {Children.toArray(children).map((c, i) => (
@@ -21,13 +21,14 @@ export function Stagger({ children, step = 45, y = 12, start = 0 }: { children: 
 export function Grow({ value, height = 8, fill, track = 'rgba(255,255,255,0.08)', style }: { value: number; height?: number; fill: string; track?: string; style?: StyleProp<ViewStyle> }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const a = Animated.timing(v, { toValue: Math.max(0, Math.min(1, value)), duration: reduced() ? 0 : 700, easing: curve.out, useNativeDriver: false });
+    const a = Animated.timing(v, { toValue: Math.max(0, Math.min(1, value)), duration: reduced() ? 0 : 600, easing: curve.out, useNativeDriver: true });
     a.start();
     return () => a.stop();
   }, [value, v]);
+  // scaleX from the left edge runs on the native driver (width would not).
   return (
     <View style={[{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }, style]}>
-      <Animated.View style={{ height, borderRadius: height / 2, backgroundColor: fill, width: v.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }} />
+      <Animated.View style={{ height, width: '100%', backgroundColor: fill, transformOrigin: 'left', transform: [{ scaleX: v }] }} />
     </View>
   );
 }

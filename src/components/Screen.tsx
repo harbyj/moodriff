@@ -38,7 +38,7 @@ export function Screen({
         <RoundButton kind={close ? 'close' : 'back'} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} />
         {right ?? <View />}
       </View>
-      <Appear y={10} duration={360}>
+      <Appear y={8}>
         {kicker ? <Mono size={9} style={{ marginTop: 16, marginLeft: 4 }}>{kicker}</Mono> : null}
         {title ? <Txt style={{ marginTop: kicker ? 4 : 14, marginLeft: 4, fontFamily: font.black, fontSize: 32, lineHeight: 35, letterSpacing: -1 }}>{title}</Txt> : null}
       </Appear>
@@ -59,7 +59,7 @@ export function Screen({
           </View>
         )}
         {footer ? (
-          <Appear y={24} spring delay={120} style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 12 }}>
+          <Appear y={16} style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 12 }}>
             {footer}
           </Appear>
         ) : null}
@@ -70,7 +70,7 @@ export function Screen({
 
 export function Section({ title, note, children, style }: { title: string; note?: string; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <Appear y={16} delay={80} style={[{ marginTop: 26, paddingHorizontal: 16 }, style]}>
+    <Appear y={12} style={[{ marginTop: 26, paddingHorizontal: 16 }, style]}>
       <View style={{ paddingHorizontal: 4, marginBottom: 10, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
         <Txt style={{ fontFamily: font.black, fontSize: 19, letterSpacing: -0.4 }}>{title}</Txt>
         {note ? <Mono size={8}>{note}</Mono> : null}
@@ -84,7 +84,7 @@ export function Group({ children, style }: { children: ReactNode; style?: StyleP
   return (
     <Glass tone="solid" radius={22} style={style}>
       {Children.toArray(children).map((c, i) => (
-        <Appear key={(c as { key?: string }).key ?? i} y={8} delay={120 + Math.min(i, 8) * 40}>
+        <Appear key={(c as { key?: string }).key ?? i} y={6} delay={Math.min(i, 6) * 18}>
           {c}
         </Appear>
       ))}
@@ -133,7 +133,7 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
   const t = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
     if (reduced()) t.setValue(on ? 1 : 0);
-    else Animated.spring(t, { toValue: on ? 1 : 0, damping: 16, stiffness: 300, mass: 0.7, useNativeDriver: false }).start();
+    else Animated.spring(t, { toValue: on ? 1 : 0, damping: 18, stiffness: 380, mass: 0.6, useNativeDriver: true }).start();
   }, [on, t]);
   return (
     <Press
@@ -142,21 +142,24 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
       accessibilityState={{ checked: on }}
       hapticOn={null}
       scaleTo={0.94}
-      onPress={() => {
+      onPressIn={() => {
         haptic.tap();
         onChange(!on);
       }}>
-      <Animated.View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: t.interpolate({ inputRange: [0, 1], outputRange: ['rgba(255,255,255,0.14)', color.paper] }) }}>
+      <View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
+        {/* Paper track fades in on the native driver; the knob slides. */}
+        <Animated.View style={{ position: 'absolute', inset: 0, borderRadius: 15, backgroundColor: color.paper, opacity: t }} />
         <Animated.View
           style={{
             width: 24,
             height: 24,
             borderRadius: 12,
-            backgroundColor: t.interpolate({ inputRange: [0, 1], outputRange: [color.ash, color.ink] }),
-            transform: [{ translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }, { scale: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.15, 1] }) }],
-          }}
-        />
-      </Animated.View>
+            backgroundColor: color.ash,
+            transform: [{ translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }],
+          }}>
+          <Animated.View style={{ position: 'absolute', inset: 0, borderRadius: 12, backgroundColor: color.ink, opacity: t }} />
+        </Animated.View>
+      </View>
     </Press>
   );
 }
