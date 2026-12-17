@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear } from '@/components/Appear';
 import { LinkMark, Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
-import { MediaView } from '@/components/Media';
+import { ClipStage } from '@/components/ClipStage';
 import { Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
@@ -36,7 +36,7 @@ export default function FirstOpen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.ink }}>
-      <MediaView key={cur.id} media={cur.media} progress={player.local} />
+      <ClipStage link={cur} index={player.index} progress={player.local} playing />
       <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0.85)', 'rgba(21,20,25,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 160 }} />
       <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0)', color.ink]} locations={[0, 0.7]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 360 }} />
 

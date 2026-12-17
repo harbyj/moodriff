@@ -15,24 +15,11 @@ import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
 import { pad2, pathOf, timecode, useChain } from '@/data/store';
 import { captureToPhotos } from '@/lib/save';
+import { CONTINENT } from '@/lib/cities';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
 
-const CONTINENT: Record<string, string> = {
-  Doha: 'Asia',
-  'Mexico City': 'North America',
-  London: 'Europe',
-  Lisbon: 'Europe',
-  Seoul: 'Asia',
-  'São Paulo': 'South America',
-  Lagos: 'Africa',
-  Istanbul: 'Europe',
-  Nairobi: 'Africa',
-  Berlin: 'Europe',
-  Mumbai: 'Asia',
-  Osaka: 'Asia',
-  'Buenos Aires': 'South America',
-};
+
 
 /** A finished chain: end credits, ready to export. */
 export default function Wrapped() {

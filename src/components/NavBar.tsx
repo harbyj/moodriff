@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSnapshot } from '@/data/store';
@@ -21,6 +21,8 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
   const current = state.routes[state.index]?.name;
   const h = useNavHeight();
   const unread = useSnapshot().activity.some((a) => a.unread);
+  const { width, height } = useWindowDimensions();
+  if (width > height) return null;
   const item = (key: 'watch' | 'you', label: string, route: 'index' | 'you', Icon: typeof IconWatch) => {
     const on = current === route;
     const c = on ? color.paper : color.smoke;

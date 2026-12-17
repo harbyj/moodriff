@@ -1,4 +1,5 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -9,7 +10,8 @@ import { Appear } from '@/components/Appear';
 import { Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
 import { IconBell, IconBookmark, IconChat, IconDownload, IconPause, IconShare } from '@/components/Icons';
-import { MediaView } from '@/components/Media';
+import { ClipStage } from '@/components/ClipStage';
+import { EditBay } from '@/components/EditBay';
 import { useNavHeight } from '@/components/NavBar';
 import { Press } from '@/components/Press';
 import { type Fork, Timeline } from '@/components/Timeline';
@@ -26,7 +28,8 @@ const SECTION_H = 176;
 
 export default function Watch() {
   const snap = useSnapshot();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  const landscape = width > height;
   const navH = useNavHeight();
   const [feed, setFeed] = useState<'for' | 'friends'>('for');
   const [active, setActive] = useState(0);
@@ -34,7 +37,12 @@ export default function Watch() {
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
-      return () => setFocused(false);
+      // Watch is the one screen that turns sideways (into the edit bay).
+      ScreenOrientation.unlockAsync().catch(() => {});
+      return () => {
+        setFocused(false);
+        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+      };
     }, []),
   );
 
@@ -48,6 +56,7 @@ export default function Watch() {
   }, [snap.chains, feed]);
 
   if (!snap.me.onboarded) return <Redirect href="/first-open" />;
+  if (landscape && chains[active]) return <EditBay chain={chains[active]} />;
 
   const pageH = height - navH;
   return (
@@ -119,7 +128,7 @@ function ChainPage({
     <View style={{ height, backgroundColor: color.ink }}>
       <View style={{ height: videoH, overflow: 'hidden', backgroundColor: '#2B2630' }}>
         <View ref={frame} collapsable={false} style={StyleSheet.absoluteFill}>
-          {cur ? <MediaView key={cur.id} media={cur.media} progress={player.local} playing={active && player.playing} /> : null}
+          {cur ? <ClipStage link={cur} index={player.index} progress={player.local} playing={active && player.playing} /> : null}
           {capturing && person ? (
             <View style={{ position: 'absolute', left: 16, bottom: 16, gap: 4 }}>
               <Wordmark size={20} />
