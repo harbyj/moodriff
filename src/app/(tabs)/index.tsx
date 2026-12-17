@@ -1,4 +1,5 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
+import { Pop, Swap } from '@/components/Motion';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, PanResponder, Platform, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -92,6 +93,7 @@ export default function Watch() {
   const pageH = height;
   return (
     <View style={{ flex: 1, backgroundColor: color.ink }}>
+      <Swap k={`${feed}-${ex.vibe ?? 'all'}`} y={0} style={{ flex: 1 }}>
       <FlatList
         ref={list}
         data={chains}
@@ -114,24 +116,26 @@ export default function Watch() {
           </View>
         }
       />
+      </Swap>
       <WatchTop feed={feed} setFeed={setFeed} vibe={vibe?.label} onMood={() => setPicker(true)} />
       <Sheet visible={picker} onClose={() => setPicker(false)} title="WHAT ARE YOU IN THE MOOD FOR?">
         <View style={{ paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {VIBES.map((v) => {
+          {VIBES.map((v, i) => {
             const on = ex.vibe === v.key;
             return (
+              <Appear key={v.key} y={14} scale={0.96} delay={i * 30} style={{ width: '48.6%' }}>
               <Press
-                key={v.key}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 onPress={() => {
                   extras.setVibe(on ? null : v.key);
                   setPicker(false);
                 }}
-                style={{ width: '48.6%', padding: 14, borderRadius: 20, gap: 4, backgroundColor: on ? color.paper : 'rgba(255,255,255,0.07)' }}>
+                style={{ padding: 14, borderRadius: 20, gap: 4, backgroundColor: on ? color.paper : 'rgba(255,255,255,0.07)' }}>
                 <Txt style={{ fontFamily: font.black, fontSize: 16, color: on ? color.ink : color.paper }}>{v.label}</Txt>
                 <Txt style={{ fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: on ? color.dim : color.smoke }}>{v.line}</Txt>
               </Press>
+              </Appear>
             );
           })}
         </View>
@@ -291,9 +295,9 @@ function ChainPage({ chain, height, active }: { chain: Chain; height: number; ac
 
         <Glass radius={32} style={{ position: 'absolute', right: 14, bottom: stripBottom + 88 + 24, width: 62, paddingVertical: 14, alignItems: 'center', gap: 14 }}>
           <Press accessibilityRole="button" accessibilityState={{ selected: riffs.mine }} accessibilityLabel={`Riff, ${riffs.count}`} hapticOn={null} onPress={() => riff(width / 2, height * 0.4)} style={styles.rail}>
-            <View style={{ height: 24, justifyContent: 'center' }}>
+            <Pop value={riffs.count} to={1.35} style={{ height: 24, justifyContent: 'center' }}>
               <LinkMark width={30} first={color.paper} second={riffs.mine ? color.red : 'rgba(247,247,248,0.55)'} tail={false} />
-            </View>
+            </Pop>
             <Txt style={[styles.railLabel, riffs.mine && { color: color.blush }]}>{compact(riffs.count)}</Txt>
           </Press>
           <Press accessibilityRole="button" accessibilityLabel={`Comments, ${comments}`} onPress={() => router.push({ pathname: '/comments', params: { chainId: chain.id, linkId: cur?.id ?? '' } })} style={styles.rail}>
@@ -306,7 +310,9 @@ function ChainPage({ chain, height, active }: { chain: Chain; height: number; ac
             accessibilityLabel={kept ? 'Saved' : 'Save to your collection'}
             onPress={() => toast(extras.toggleSave(chain.id) ? 'Saved. Find it in You, Saved' : 'Removed from Saved')}
             style={styles.rail}>
-            <IconBookmark c={color.paper} fill={kept ? color.paper : 'none'} size={24} />
+            <Pop value={kept} to={1.3}>
+              <IconBookmark c={color.paper} fill={kept ? color.paper : 'none'} size={24} />
+            </Pop>
             <Txt style={styles.railLabel}>{kept ? 'Saved' : 'Save'}</Txt>
           </Press>
           <Press accessibilityRole="button" accessibilityLabel="Download" onPress={() => setSheet('save')} style={styles.rail}>
@@ -427,12 +433,14 @@ function WatchTop({ feed, setFeed, vibe, onMood }: { feed: Feed; setFeed: (f: Fe
           onChange={setFeed}
         />
         {vibe ? (
+          <Appear key={vibe} scale={0.8} spring>
           <Press accessibilityRole="button" accessibilityLabel={`Mood ${vibe}. Clear`} onPress={() => extras.setVibe(null)}>
             <Glass radius={19} tone="light" style={{ height: 38, paddingLeft: 12, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Txt style={{ fontFamily: font.heavy, fontSize: 12 }}>{vibe}</Txt>
               <IconClose size={14} c={color.paper} />
             </Glass>
           </Press>
+          </Appear>
         ) : null}
       </View>
     </View>

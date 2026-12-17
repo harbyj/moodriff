@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { Breathe, Pop } from '@/components/Motion';
 
 import { Appear } from '@/components/Appear';
 import { Button } from '@/components/Buttons';
@@ -44,15 +45,21 @@ export default function Moment() {
       }>
       <View style={{ alignItems: 'center', marginTop: 26, gap: 8 }}>
         {m.captured || over ? (
-          <Txt style={{ fontFamily: font.black, fontSize: 40, letterSpacing: -1.4 }}>Captured</Txt>
-        ) : live ? (
           <Appear scale={0.8} spring>
-            <View style={{ height: 86, paddingHorizontal: 30, borderRadius: 43, backgroundColor: color.red, justifyContent: 'center' }}>
-              <Txt style={{ fontFamily: font.black, fontSize: 50, letterSpacing: -1.6, color: color.paper }}>NOW</Txt>
-            </View>
+            <Txt style={{ fontFamily: font.black, fontSize: 40, letterSpacing: -1.4 }}>Captured</Txt>
+          </Appear>
+        ) : live ? (
+          <Appear scale={0.6} spring>
+            <Breathe amount={0.06} period={900}>
+              <View style={{ height: 86, paddingHorizontal: 30, borderRadius: 43, backgroundColor: color.red, justifyContent: 'center' }}>
+                <Txt style={{ fontFamily: font.black, fontSize: 50, letterSpacing: -1.6, color: color.paper }}>NOW</Txt>
+              </View>
+            </Breathe>
           </Appear>
         ) : (
-          <Txt style={{ fontFamily: font.mono, fontSize: 52, letterSpacing: 2, color: color.paper }}>{countdown(left)}</Txt>
+          <Pop value={Math.ceil(left / 1000) <= 10 ? Math.ceil(left / 1000) : 0} to={1.12}>
+            <Txt style={{ fontFamily: font.mono, fontSize: 52, letterSpacing: 2, color: left < 10_000 ? color.blush : color.paper }}>{countdown(left)}</Txt>
+          </Pop>
         )}
         <Mono size={9}>{m.captured ? 'YOUR SECOND IS IN THE MONTAGE' : live ? `${Math.ceil((60_000 + left) / 1000)}S LEFT TO FILM` : `${m.joined ? '4,212' : '4,211'} PEOPLE IN ${m.cities.length} CITIES WAITING`}</Mono>
         {!live && !m.captured ? (
@@ -66,9 +73,13 @@ export default function Moment() {
       {m.captured ? (
         <Section title="The montage" note={`${FRAMES.length + 1} CITIES · SAME SECOND`}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-            <Tile id="you-standin" city="Lisbon" at={m.at} />
+            <Appear scale={0.85} style={{ width: '32.4%' }}>
+              <Tile id="you-standin" city="Lisbon" at={m.at} />
+            </Appear>
             {FRAMES.map((f, i) => (
-              <Tile key={f} id={f} city={m.cities[i % m.cities.length]} at={m.at} />
+              <Appear key={f} scale={0.85} delay={80 + i * 55} style={{ width: '32.4%' }}>
+                <Tile id={f} city={m.cities[i % m.cities.length]} at={m.at} />
+              </Appear>
             ))}
           </View>
         </Section>
@@ -90,7 +101,7 @@ export default function Moment() {
 
 function Tile({ id, city, at }: { id: string; city: string; at: number }) {
   return (
-    <View style={{ width: '32.4%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden' }}>
+    <View style={{ width: '100%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden' }}>
       <Still id={id} style={{ position: 'absolute', inset: 0 }} />
       <View style={{ position: 'absolute', left: 6, bottom: 6, right: 6 }}>
         <Mono size={7} c={color.paper}>{`${city} ${localTime(city, at)}`}</Mono>

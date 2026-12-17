@@ -1,6 +1,9 @@
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, KeyboardAvoidingView, Platform, ScrollView, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { Appear } from './Appear';
+import { reduced } from '@/lib/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RoundButton } from './Buttons';
@@ -35,8 +38,10 @@ export function Screen({
         <RoundButton kind={close ? 'close' : 'back'} onPress={() => (router.canGoBack() ? router.back() : router.navigate('/'))} />
         {right ?? <View />}
       </View>
-      {kicker ? <Mono size={9} style={{ marginTop: 16, marginLeft: 4 }}>{kicker}</Mono> : null}
-      {title ? <Txt style={{ marginTop: kicker ? 4 : 14, marginLeft: 4, fontFamily: font.black, fontSize: 32, lineHeight: 35, letterSpacing: -1 }}>{title}</Txt> : null}
+      <Appear y={10} duration={360}>
+        {kicker ? <Mono size={9} style={{ marginTop: 16, marginLeft: 4 }}>{kicker}</Mono> : null}
+        {title ? <Txt style={{ marginTop: kicker ? 4 : 14, marginLeft: 4, fontFamily: font.black, fontSize: 32, lineHeight: 35, letterSpacing: -1 }}>{title}</Txt> : null}
+      </Appear>
     </View>
   );
   return (
@@ -53,7 +58,11 @@ export function Screen({
             {children}
           </View>
         )}
-        {footer ? <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 12 }}>{footer}</View> : null}
+        {footer ? (
+          <Appear y={24} spring delay={120} style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 12 }}>
+            {footer}
+          </Appear>
+        ) : null}
       </View>
     </KeyboardAvoidingView>
   );
@@ -61,20 +70,24 @@ export function Screen({
 
 export function Section({ title, note, children, style }: { title: string; note?: string; children?: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ marginTop: 26, paddingHorizontal: 16 }, style]}>
+    <Appear y={16} delay={80} style={[{ marginTop: 26, paddingHorizontal: 16 }, style]}>
       <View style={{ paddingHorizontal: 4, marginBottom: 10, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
         <Txt style={{ fontFamily: font.black, fontSize: 19, letterSpacing: -0.4 }}>{title}</Txt>
         {note ? <Mono size={8}>{note}</Mono> : null}
       </View>
       {children}
-    </View>
+    </Appear>
   );
 }
 
 export function Group({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <Glass tone="solid" radius={22} style={style}>
-      {children}
+      {Children.toArray(children).map((c, i) => (
+        <Appear key={(c as { key?: string }).key ?? i} y={8} delay={120 + Math.min(i, 8) * 40}>
+          {c}
+        </Appear>
+      ))}
     </Glass>
   );
 }
@@ -115,8 +128,13 @@ export function Row({
   );
 }
 
-/** A switch drawn in brand colours (paper when on, red is kept for joining). */
+/** A switch drawn in brand colours (paper when on, red is kept for joining). The knob springs across. */
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  const t = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduced()) t.setValue(on ? 1 : 0);
+    else Animated.spring(t, { toValue: on ? 1 : 0, damping: 16, stiffness: 300, mass: 0.7, useNativeDriver: false }).start();
+  }, [on, t]);
   return (
     <Press
       accessibilityRole="switch"
@@ -127,9 +145,18 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
       onPress={() => {
         haptic.tap();
         onChange(!on);
-      }}
-      style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: on ? color.paper : 'rgba(255,255,255,0.14)', alignItems: on ? 'flex-end' : 'flex-start' }}>
-      <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: on ? color.ink : color.ash }} />
+      }}>
+      <Animated.View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: t.interpolate({ inputRange: [0, 1], outputRange: ['rgba(255,255,255,0.14)', color.paper] }) }}>
+        <Animated.View
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            backgroundColor: t.interpolate({ inputRange: [0, 1], outputRange: [color.ash, color.ink] }),
+            transform: [{ translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, 20] }) }, { scale: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.15, 1] }) }],
+          }}
+        />
+      </Animated.View>
     </Press>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Breathe } from '@/components/Motion';
 import { TextInput, View } from 'react-native';
 
 import { Appear } from '@/components/Appear';
@@ -52,9 +53,11 @@ export default function Capsules() {
                   {c.opened ? (
                     <Mono size={9} c={color.ash}>OPENED</Mono>
                   ) : ready ? (
-                    <View style={{ alignSelf: 'flex-start', height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: color.red, justifyContent: 'center' }}>
-                      <Mono size={8} c={color.paper}>READY TO OPEN</Mono>
-                    </View>
+                    <Breathe amount={0.06} period={1300} style={{ alignSelf: 'flex-start' }}>
+                      <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: color.red, justifyContent: 'center' }}>
+                        <Mono size={8} c={color.paper}>READY TO OPEN</Mono>
+                      </View>
+                    </Breathe>
                   ) : (
                     <Mono size={11} c={color.paper}>{countdown(c.opensAt - now)}</Mono>
                   )}

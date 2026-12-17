@@ -14,6 +14,7 @@ import { saveToPhotos } from '@/lib/save';
 import { toast, uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
 import { Appear } from './Appear';
+import { Swap } from './Motion';
 import { Avatar } from './Avatar';
 import { LinkMark, Seam } from './Brand';
 import { Glass, GlassChip, Segmented } from './Glass';
@@ -154,7 +155,7 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
           <Segmented items={tabs.map((t) => ({ key: t, label: t }))} value={tab} onChange={setTab} height={42} />
         </View>
 
-        <View style={{ marginTop: 14 }}>
+        <Swap k={tab} style={{ marginTop: 14 }}>
           {first && tab === first.label ? first.node : null}
           {tab === 'Space' ? (
             <View style={{ gap: 14 }}>
@@ -174,12 +175,14 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
               <View style={{ gap: 8 }}>
                 <Mono size={9} style={{ marginLeft: 4 }}>BADGES</Mono>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {badges.map((b) => (
-                    <Glass key={b.name} tone="solid" radius={18} style={{ width: '48.6%', padding: 12, gap: 6, opacity: b.got ? 1 : 0.4 }}>
+                  {badges.map((b, bi) => (
+                    <Appear key={b.name} y={10} scale={0.96} delay={bi * 45} style={{ width: '48.6%' }}>
+                    <Glass tone="solid" radius={18} style={{ padding: 12, gap: 6, opacity: b.got ? 1 : 0.4 }}>
                       <LinkMark width={26} first={color.paper} second={b.got ? color.red : color.dim} tail={false} />
                       <Txt style={{ fontFamily: font.black, fontSize: 14 }}>{b.name}</Txt>
                       <Txt style={{ fontFamily: font.regular, fontSize: 11.5, lineHeight: 15, color: color.smoke }}>{b.line}</Txt>
                     </Glass>
+                    </Appear>
                   ))}
                 </View>
               </View>
@@ -209,13 +212,15 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
                 ) : null}
                 {book.length === 0 ? <Empty text="No notes yet." /> : null}
                 {book.map((g) => (
-                  <Glass key={g.id} tone="solid" radius={18} style={{ padding: 12, flexDirection: 'row', gap: 10 }}>
+                  <Appear key={g.id} y={12} spring>
+                  <Glass tone="solid" radius={18} style={{ padding: 12, flexDirection: 'row', gap: 10 }}>
                     <Avatar id={g.author} size={30} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <Mono size={8}>{`${PEOPLE[g.author]?.name} · ${PEOPLE[g.author]?.city}`}</Mono>
                       <Txt style={{ fontFamily: font.semibold, fontSize: 14, lineHeight: 19 }}>{g.text}</Txt>
                     </View>
                   </Glass>
+                  </Appear>
                 ))}
               </View>
             </View>
@@ -260,7 +265,7 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
               <Empty text={me ? 'Start a chain with the red + below.' : 'No chains yet.'} />
             )
           ) : null}
-        </View>
+        </Swap>
       </View>
     </View>
   );

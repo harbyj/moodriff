@@ -48,7 +48,7 @@ export default function RootLayout() {
         <MoodRiffProvider>
           <ThemeProvider value={theme}>
             <StatusBar style="light" />
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ink } }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ink }, animation: 'slide_from_right', animationDuration: 320, gestureEnabled: true, fullScreenGestureEnabled: true }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="first-open" options={{ animation: 'fade' }} />
               <Stack.Screen name="takes" options={{ animation: 'slide_from_bottom' }} />
@@ -59,8 +59,14 @@ export default function RootLayout() {
               <Stack.Screen name="wrapped" options={{ animation: 'fade' }} />
               <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
-              <Stack.Screen name="search" options={{ animation: 'fade' }} />
+              <Stack.Screen name="search" options={{ animation: 'fade_from_bottom' }} />
               <Stack.Screen name="invite/[id]" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="settings" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="manage/[id]" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="elsewhere" options={{ animation: 'fade_from_bottom' }} />
+              <Stack.Screen name="moment" options={{ animation: 'fade_from_bottom' }} />
+              <Stack.Screen name="now" options={{ animation: 'fade_from_bottom' }} />
               <Stack.Screen name="comments" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: 'transparent' } }} />
             </Stack>
             <Toast />

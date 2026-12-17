@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Pulse } from '@/components/Motion';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -43,9 +44,11 @@ export default function RiffNow() {
       }>
       {on ? (
         <View style={{ alignItems: 'center', marginTop: 24, gap: 6 }}>
-          <View style={{ width: 130, height: 130, borderRadius: 65, borderWidth: 2, borderColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
-            <Avatar id="you" size={100} />
-          </View>
+          <Pulse size={130} color={color.red} rings={3} period={2400}>
+            <View style={{ width: 130, height: 130, borderRadius: 65, borderWidth: 2, borderColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
+              <Avatar id="you" size={100} />
+            </View>
+          </Pulse>
           <Txt style={{ marginTop: 10, fontFamily: font.mono, fontSize: 28, color: color.paper }}>{countdown(n.until - now)}</Txt>
           <Mono size={9}>{`${VIBES.find((v) => v.key === n.vibe)?.label.toUpperCase()} · VISIBLE TO PEOPLE WHO OPTED IN`}</Mono>
         </View>
@@ -89,7 +92,13 @@ export default function RiffNow() {
                 <Txt style={{ fontFamily: font.bold, fontSize: 15 }}>{on ? PEOPLE[id].name : 'Someone'}</Txt>
                 <Mono size={8}>{on ? `${PEOPLE[id].city} · ${VIBES[i + 1].label}` : 'HIDDEN'}</Mono>
               </View>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: on ? '#3DDC84' : color.dim }} />
+              {on ? (
+                <Pulse size={16} color="#3DDC84" rings={1} period={1600 + i * 300}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#3DDC84' }} />
+                </Pulse>
+              ) : (
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.dim }} />
+              )}
             </View>
           ))}
         </Group>

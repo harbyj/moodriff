@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Breathe } from './Motion';
 import { ScrollView, type ScrollViewInstance, View } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
@@ -91,6 +92,7 @@ export function Filmstrip({
           <Mono size={8} c={color.ink}>{`${path.length} LINKS`}</Mono>
         </Press>
       ) : (
+        <Breathe amount={0.03} period={2200}>
         <Press accessibilityRole="button" accessibilityLabel={`Catch link ${path.length + 1}`} onPress={onCatch} hapticOn="thud" style={{ height: 60, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: color.red, flexDirection: 'row', alignItems: 'center', gap: 8, shadowColor: color.red, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
           <LinkMark width={26} first={color.paper} second={color.ink} tail={false} />
           <View>
@@ -98,6 +100,7 @@ export function Filmstrip({
             <Mono size={8} c={color.paper} style={{ opacity: 0.85 }}>{`LINK ${pad2(path.length + 1)}`}</Mono>
           </View>
         </Press>
+        </Breathe>
       )}
     </Glass>
   );

@@ -1,7 +1,8 @@
 import { BlurView } from 'expo-blur';
-import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { reduced } from '@/lib/motion';
 import { color, font } from '@/theme/tokens';
 import { Press } from './Press';
 import { Txt } from './Txt';
@@ -49,7 +50,7 @@ export function GlassButton({ onPress, label, children, size = 44, tone = 'dark'
   );
 }
 
-/** Segmented control on glass: the selected item gets a brighter lozenge. */
+/** Segmented control on glass: a brighter lozenge slides to the selected item. */
 export function Segmented<T extends string>({
   items,
   value,
@@ -65,8 +66,30 @@ export function Segmented<T extends string>({
   tone?: 'dark' | 'solid';
   stretch?: boolean;
 }) {
+  const [frames, setFrames] = useState<Record<string, { x: number; w: number }>>({});
+  const x = useRef(new Animated.Value(0)).current;
+  const w = useRef(new Animated.Value(0)).current;
+  const placed = useRef(false);
+  const f = frames[value];
+  useEffect(() => {
+    if (!f) return;
+    if (!placed.current || reduced()) {
+      x.setValue(f.x);
+      w.setValue(f.w);
+      placed.current = true;
+      return;
+    }
+    const cfg = { damping: 20, stiffness: 260, mass: 0.9, useNativeDriver: false };
+    Animated.parallel([Animated.spring(x, { toValue: f.x, ...cfg }), Animated.spring(w, { toValue: f.w, ...cfg })]).start();
+  }, [f?.x, f?.w, x, w, f]);
   return (
     <Glass radius={height / 2} tone={tone} style={{ height, flexDirection: 'row', alignItems: 'center', padding: 4, gap: 2, alignSelf: stretch ? 'stretch' : 'flex-start' }}>
+      {f ? (
+        <Animated.View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 4, left: 0, height: height - 8, borderRadius: (height - 8) / 2, backgroundColor: 'rgba(255,255,255,0.2)', width: w, transform: [{ translateX: x }] }}
+        />
+      ) : null}
       {items.map((it) => {
         const on = it.key === value;
         return (
@@ -75,7 +98,11 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(it.key)}
-            style={{ flex: stretch ? 1 : undefined, height: height - 8, paddingHorizontal: 14, borderRadius: (height - 8) / 2, backgroundColor: on ? 'rgba(255,255,255,0.2)' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            onLayout={(e) => {
+              const { x: lx, width } = e.nativeEvent.layout;
+              setFrames((p) => (p[it.key]?.x === lx && p[it.key]?.w === width ? p : { ...p, [it.key]: { x: lx, w: width } }));
+            }}
+            style={{ flex: stretch ? 1 : undefined, height: height - 8, paddingHorizontal: 14, borderRadius: (height - 8) / 2, alignItems: 'center', justifyContent: 'center' }}>
             <Txt style={{ fontFamily: on ? font.heavy : font.bold, fontSize: 13, color: on ? color.paper : 'rgba(247,247,248,0.68)' }}>{it.label}</Txt>
           </Press>
         );

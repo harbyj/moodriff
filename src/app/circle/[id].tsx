@@ -1,4 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { Appear } from '@/components/Appear';
+import { Grow, Swap } from '@/components/Motion';
 import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 
@@ -54,13 +56,11 @@ export default function CircleScreen() {
       </View>
 
       {tab === 'today' ? (
-        <View style={{ padding: 16, gap: 12 }}>
+        <Swap k="today" style={{ padding: 16, gap: 12 }}>
           <Group style={{ padding: 16, gap: 10 }}>
             <Mono size={8}>TODAY’S ACTIVITY</Mono>
             <Txt style={{ fontFamily: font.black, fontSize: 22, lineHeight: 25, letterSpacing: -0.5 }}>{c.activity.title}</Txt>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-              <View style={{ width: `${(c.activity.done.length / c.members.length) * 100}%`, height: 8, backgroundColor: color.paper }} />
-            </View>
+            <Grow value={c.activity.done.length / c.members.length} fill={color.paper} />
             <Mono size={8}>{`${c.activity.done.length} OF ${c.members.length} DONE · ${c.members.filter((m) => !c.activity.done.includes(m)).map((m) => PEOPLE[m]?.name).join(', ') || 'EVERYONE'} TO GO`}</Mono>
             {doneMe ? (
               <Button tone="outline" height={46} label="Done. It’s in the album" onPress={() => setTab('album')} />
@@ -85,19 +85,19 @@ export default function CircleScreen() {
               <Mono size={9} c={color.ash}>+2D</Mono>
             </Press>
           </Group>
-        </View>
+        </Swap>
       ) : tab === 'chat' ? (
-        <View style={{ padding: 16, gap: 10 }}>
+        <Swap k="chat" style={{ padding: 16, gap: 10 }}>
           {c.messages.map((m) => {
             const mine = m.author === 'you';
             return (
-              <View key={m.id} style={{ flexDirection: mine ? 'row-reverse' : 'row', gap: 8, alignItems: 'flex-end' }}>
+              <Appear key={m.id} y={10} scale={0.97} style={{ flexDirection: mine ? 'row-reverse' : 'row', gap: 8, alignItems: 'flex-end' }}>
                 {!mine ? <Avatar id={m.author} size={28} /> : null}
                 <View style={{ maxWidth: '76%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: mine ? color.paper : 'rgba(255,255,255,0.08)' }}>
                   {!mine ? <Mono size={8} style={{ marginBottom: 2 }}>{PEOPLE[m.author]?.name}</Mono> : null}
                   <Txt style={{ fontFamily: font.semibold, fontSize: 14.5, lineHeight: 20, color: mine ? color.ink : color.paper }}>{m.text}</Txt>
                 </View>
-              </View>
+              </Appear>
             );
           })}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
@@ -114,14 +114,16 @@ export default function CircleScreen() {
               <IconSend c={text.trim() ? color.ink : color.smoke} />
             </Press>
           </View>
-        </View>
+        </Swap>
       ) : (
-        <View style={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+        <Swap k="album" style={{ padding: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
           {c.album.map((a, i) => (
-            <Still key={`${a}${i}`} id={a} style={{ width: '32.5%', aspectRatio: 0.75, borderRadius: 12 }} />
+            <Appear key={`${a}${i}`} scale={0.88} delay={i * 50} style={{ width: '32.5%' }}>
+              <Still id={a} style={{ width: '100%', aspectRatio: 0.75, borderRadius: 12 }} />
+            </Appear>
           ))}
           <Txt v="body" style={{ marginTop: 10 }}>When the circle ends, this album stays on everyone’s profile as a memory.</Txt>
-        </View>
+        </Swap>
       )}
     </Screen>
   );

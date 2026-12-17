@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Swap } from '@/components/Motion';
 import { useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -131,7 +132,8 @@ export default function Search() {
           onChange={setTab}
         />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, gap: 18 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }}>
+        <Swap k={tab} style={{ gap: 18 }}>
         {!t && tab === 'top' ? (
           <>
             {ex.recent.length ? (
@@ -192,6 +194,7 @@ export default function Search() {
             </Press>
           </View>
         ) : null}
+        </Swap>
       </ScrollView>
     </View>
   );

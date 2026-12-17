@@ -50,10 +50,19 @@ export default function Elsewhere() {
       }>
       <View style={{ paddingHorizontal: 16, marginTop: 18, flexDirection: 'row', gap: 8, height: 400 }}>
         <Side label="YOU · LISBON" sub={localTime('Lisbon', now)} done={e.mineDone} reveal>
-          {e.mineDone ? <Still id="you-standin" style={{ position: 'absolute', inset: 0 }} /> : null}
+          {e.mineDone ? (
+            <Appear duration={500} scale={1.05} style={{ position: 'absolute', inset: 0 }}>
+              <Still id="you-standin" style={{ position: 'absolute', inset: 0 }} />
+            </Appear>
+          ) : null}
         </Side>
         <Side label={`${p.name.toUpperCase()} · ${p.city.toUpperCase()}`} sub={localTime(p.city, now)} done reveal={e.revealed}>
-          <Still id={STILL[e.partner] ?? 'dw-kenji'} blur={e.revealed ? 0 : 40} style={{ position: 'absolute', inset: 0 }} />
+          <Still id={STILL[e.partner] ?? 'dw-kenji'} blur={40} style={{ position: 'absolute', inset: 0 }} />
+          {e.revealed ? (
+            <Appear duration={900} scale={1.08} style={{ position: 'absolute', inset: 0 }}>
+              <Still id={STILL[e.partner] ?? 'dw-kenji'} style={{ position: 'absolute', inset: 0 }} />
+            </Appear>
+          ) : null}
         </Side>
       </View>
       <View style={{ paddingHorizontal: 20, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Appear } from '@/components/Appear';
+import { Grow, Pop } from '@/components/Motion';
 import { TextInput, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
@@ -43,10 +45,15 @@ export default function Experiment() {
           </Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {story.words.slice(-6).map((w, i) => (
-              <Avatar key={i} id={w.author} size={22} />
+              <Appear key={story.words.length - 6 + i} scale={0.5} spring>
+                <Avatar id={w.author} size={22} />
+              </Appear>
             ))}
             <Mono size={8}>{`LAST: ${PEOPLE[last?.author]?.name ?? ''}`}</Mono>
           </View>
+          <Pop value={story.words.length}>
+            <Mono size={9} c={color.ash}>{`WORD ${story.words.length} · LATEST “${last?.word ?? ''}”`}</Mono>
+          </Pop>
           <Mono size={8}>{story.rule}</Mono>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TextInput value={word} onChangeText={setWord} onSubmitEditing={add} maxLength={24} placeholder={myTurn ? 'Your one word' : 'Wait for the next person'} placeholderTextColor={color.dim} editable={myTurn} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.bold, fontSize: 15 }} />
@@ -73,9 +80,7 @@ export default function Experiment() {
 function Bar({ n, goal }: { n: number; goal: number }) {
   return (
     <View style={{ gap: 6 }}>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-        <View style={{ width: `${Math.min(100, (n / goal) * 100)}%`, height: 8, backgroundColor: color.paper }} />
-      </View>
+      <Grow value={n / goal} fill={color.paper} />
       <Mono size={8}>{`${Math.round((n / goal) * 100)}% TO THE GOAL`}</Mono>
     </View>
   );

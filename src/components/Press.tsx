@@ -1,14 +1,16 @@
 import * as Haptics from 'expo-haptics';
 import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { extras } from '@/lib/extras';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 const AP = Animated.createAnimatedComponent(Pressable);
 
+const on = () => Platform.OS !== 'web' && extras.get().settings.haptics;
 export const haptic = {
-  tap: () => Platform.OS !== 'web' && Haptics.selectionAsync().catch(() => {}),
-  thud: () => Platform.OS !== 'web' && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}),
-  heavy: () => Platform.OS !== 'web' && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}),
-  success: () => Platform.OS !== 'web' && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}),
+  tap: () => on() && Haptics.selectionAsync().catch(() => {}),
+  thud: () => on() && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}),
+  heavy: () => on() && Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy).catch(() => {}),
+  success: () => on() && Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}),
 };
 
 /** Pressable that dips slightly on touch, like a physical key. */
