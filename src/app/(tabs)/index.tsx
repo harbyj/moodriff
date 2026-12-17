@@ -8,9 +8,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
 import { Filmstrip } from '@/components/Filmstrip';
-import { Glass, GlassChip, Segmented } from '@/components/Glass';
+import { Glass, GlassButton, GlassChip, Segmented } from '@/components/Glass';
 import { LinkMark, Wordmark } from '@/components/Brand';
-import { IconBookmark, IconComment, IconDownload, IconMore, IconPause, IconShare } from '@/components/Icons';
+import { IconBookmark, IconClose, IconComment, IconDownload, IconMore, IconPause, IconSearch, IconShare, IconSpark } from '@/components/Icons';
+import { Sheet } from '@/components/Sheet';
+import { extras, useExtras, VIBES } from '@/lib/extras';
 import { MoreSheet } from '@/components/MoreSheet';
 import { RiffBurst } from '@/components/RiffBurst';
 import { SaveSheet } from '@/components/SaveSheet';
@@ -35,7 +37,9 @@ export default function Watch() {
   const { height, width } = useWindowDimensions();
   const landscape = width > height;
   const navH = useNavHeight();
-  const [feed, setFeed] = useState<'for' | 'friends'>('for');
+  const [feed, setFeed] = useState<Feed>('for');
+  const ex = useExtras();
+  const [picker, setPicker] = useState(false);
   const [active, setActive] = useState(0);
   const [focused, setFocused] = useState(true);
   useFocusEffect(
@@ -51,16 +55,24 @@ export default function Watch() {
   );
 
   const ui = useUI();
-  const chains = useMemo(() => {
-    const list = snap.chains.filter((c) => !ui.hidden[c.id]);
-    if (feed === 'friends') {
-      const friends = new Set(['yuna', 'priya', 'lucas', 'amara', 'you']);
-      return list.filter((c) => c.links.some((l) => friends.has(l.author)) || c.starter === 'you');
-    }
-    return list;
-  }, [snap.chains, feed, ui.hidden]);
-
   const list = useRef<FlatList<Chain>>(null);
+  const chains = useMemo(() => {
+    let list = snap.chains.filter((c) => !ui.hidden[c.id] && !ex.blocked.includes(c.starter));
+    if (feed === 'join') list = list.filter((c) => !c.closed && !isFinished(c, pathOf(c)));
+    if (feed === 'following')
+      list = list.filter((c) => ui.following[c.id] || c.starter === 'you' || c.links.some((l) => snap.follows[l.author] || l.author === 'you'));
+    const v = ex.vibe;
+    if (v === 'random') list = [...list].sort((a, b) => ((a.id.charCodeAt(1) * 7 + Date.now() / 60000) % 5) - ((b.id.charCodeAt(1) * 7 + Date.now() / 60000) % 5));
+    else if (v === 'create') list = list.filter((c) => !c.closed && !isFinished(c, pathOf(c)));
+    else if (v) list = list.filter((c) => c.vibes?.includes(v));
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snap.chains, snap.follows, feed, ui.hidden, ui.following, ex.vibe, ex.blocked]);
+  useEffect(() => {
+    setActive(0);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [feed, ex.vibe]);
+
   const focusN = useRef(0);
   useEffect(() => {
     const f = ui.focus;
@@ -75,6 +87,7 @@ export default function Watch() {
 
   if (!snap.me.onboarded) return <Redirect href="/first-open" />;
   if (landscape && chains[active]) return <EditBay chain={chains[active]} />;
+  const vibe = VIBES.find((v) => v.key === ex.vibe);
 
   const pageH = height;
   return (
@@ -89,26 +102,47 @@ export default function Watch() {
         getItemLayout={(_, i) => ({ length: pageH, offset: pageH * i, index: i })}
         onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.y / pageH))}
         renderItem={({ item, index }) => (
-          <ChainPage chain={item} height={pageH} active={(focused || !!ui.overlay) && index === active} feed={feed} setFeed={setFeed} />
+          <ChainPage chain={item} height={pageH} active={(focused || !!ui.overlay) && index === active} />
         )}
+        ListEmptyComponent={
+          <View style={{ height: pageH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, gap: 14 }}>
+            <Txt style={{ fontFamily: font.black, fontSize: 24, textAlign: 'center', letterSpacing: -0.6 }}>Nothing here yet</Txt>
+            <Txt v="body" style={{ textAlign: 'center' }}>{feed === 'following' ? 'Follow people or chains and their links land here.' : 'Try another mood, or start a chain of your own.'}</Txt>
+            <Press accessibilityRole="button" onPress={() => { extras.setVibe(null); setFeed('for'); }} style={{ height: 40, paddingHorizontal: 18, borderRadius: 20, backgroundColor: color.paper, justifyContent: 'center' }}>
+              <Txt style={{ fontFamily: font.heavy, fontSize: 14, color: color.ink }}>Show everything</Txt>
+            </Press>
+          </View>
+        }
       />
+      <WatchTop feed={feed} setFeed={setFeed} vibe={vibe?.label} onMood={() => setPicker(true)} />
+      <Sheet visible={picker} onClose={() => setPicker(false)} title="WHAT ARE YOU IN THE MOOD FOR?">
+        <View style={{ paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {VIBES.map((v) => {
+            const on = ex.vibe === v.key;
+            return (
+              <Press
+                key={v.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  extras.setVibe(on ? null : v.key);
+                  setPicker(false);
+                }}
+                style={{ width: '48.6%', padding: 14, borderRadius: 20, gap: 4, backgroundColor: on ? color.paper : 'rgba(255,255,255,0.07)' }}>
+                <Txt style={{ fontFamily: font.black, fontSize: 16, color: on ? color.ink : color.paper }}>{v.label}</Txt>
+                <Txt style={{ fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: on ? color.dim : color.smoke }}>{v.line}</Txt>
+              </Press>
+            );
+          })}
+        </View>
+      </Sheet>
     </View>
   );
 }
 
-function ChainPage({
-  chain,
-  height,
-  active,
-  feed,
-  setFeed,
-}: {
-  chain: Chain;
-  height: number;
-  active: boolean;
-  feed: 'for' | 'friends';
-  setFeed: (f: 'for' | 'friends') => void;
-}) {
+function ChainPage({ chain, height, active }: { chain: Chain; height: number; active: boolean }) {
+  const ex = useExtras();
+  const kept = !!ex.saved[chain.id];
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const ui = useUI();
@@ -255,20 +289,6 @@ function ChainPage({
           </Appear>
         ) : null}
 
-        <View style={{ position: 'absolute', top: insets.top + 6, left: 16, right: 16, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ height: 44, paddingLeft: 4, justifyContent: 'center' }}>
-            <Wordmark size={25} />
-          </View>
-          <Segmented
-            items={[
-              { key: 'for', label: 'For you' },
-              { key: 'friends', label: 'Friends' },
-            ]}
-            value={feed}
-            onChange={setFeed}
-          />
-        </View>
-
         <Glass radius={32} style={{ position: 'absolute', right: 14, bottom: stripBottom + 88 + 24, width: 62, paddingVertical: 14, alignItems: 'center', gap: 14 }}>
           <Press accessibilityRole="button" accessibilityState={{ selected: riffs.mine }} accessibilityLabel={`Riff, ${riffs.count}`} hapticOn={null} onPress={() => riff(width / 2, height * 0.4)} style={styles.rail}>
             <View style={{ height: 24, justifyContent: 'center' }}>
@@ -280,9 +300,18 @@ function ChainPage({
             <IconComment c={color.paper} size={24} />
             <Txt style={styles.railLabel}>{comments ? compact(comments) : 'Say'}</Txt>
           </Press>
-          <Press accessibilityRole="button" accessibilityLabel="Save or download" onPress={() => setSheet('save')} style={styles.rail}>
+          <Press
+            accessibilityRole="button"
+            accessibilityState={{ selected: kept }}
+            accessibilityLabel={kept ? 'Saved' : 'Save to your collection'}
+            onPress={() => toast(extras.toggleSave(chain.id) ? 'Saved. Find it in You, Saved' : 'Removed from Saved')}
+            style={styles.rail}>
+            <IconBookmark c={color.paper} fill={kept ? color.paper : 'none'} size={24} />
+            <Txt style={styles.railLabel}>{kept ? 'Saved' : 'Save'}</Txt>
+          </Press>
+          <Press accessibilityRole="button" accessibilityLabel="Download" onPress={() => setSheet('save')} style={styles.rail}>
             <IconDownload c={color.paper} size={24} />
-            <Txt style={styles.railLabel}>Save</Txt>
+            <Txt style={styles.railLabel}>Get</Txt>
           </Press>
           <Press
             accessibilityRole="button"
@@ -326,6 +355,11 @@ function ChainPage({
             <GlassChip>
               <Mono size={9} c={color.paper}>{`LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)}`}</Mono>
             </GlassChip>
+            {chain.closed ? (
+              <GlassChip>
+                <Mono size={9} c={color.paper}>CLOSED</Mono>
+              </GlassChip>
+            ) : null}
             {!onCut ? (
               <GlassChip>
                 <Mono size={9} c={color.paper}>OTHER TAKE</Mono>
@@ -357,6 +391,50 @@ function ChainPage({
       </View>
       <SaveSheet visible={sheet === 'save'} onClose={() => setSheet(null)} chain={chain} path={path} index={player.index} onFrame={saveFrame} />
       <MoreSheet visible={sheet === 'more'} onClose={() => setSheet(null)} chain={chain} chat={chat} following={following} />
+    </View>
+  );
+}
+
+type Feed = 'for' | 'join' | 'following';
+
+/** Feed switcher, mood and search float above every page of the feed. */
+function WatchTop({ feed, setFeed, vibe, onMood }: { feed: Feed; setFeed: (f: Feed) => void; vibe?: string; onMood: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 16, right: 16, gap: 10 }}>
+      <View pointerEvents="box-none" style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ height: 44, paddingLeft: 4, justifyContent: 'center' }}>
+          <Wordmark size={25} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <GlassButton label="Pick a mood" onPress={onMood}>
+            <IconSpark c={color.paper} />
+          </GlassButton>
+          <GlassButton label="Search" onPress={() => router.push('/search')}>
+            <IconSearch c={color.paper} size={19} />
+          </GlassButton>
+        </View>
+      </View>
+      <View pointerEvents="box-none" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Segmented
+          height={38}
+          items={[
+            { key: 'for', label: 'For you' },
+            { key: 'join', label: 'Join in' },
+            { key: 'following', label: 'Following' },
+          ]}
+          value={feed}
+          onChange={setFeed}
+        />
+        {vibe ? (
+          <Press accessibilityRole="button" accessibilityLabel={`Mood ${vibe}. Clear`} onPress={() => extras.setVibe(null)}>
+            <Glass radius={19} tone="light" style={{ height: 38, paddingLeft: 12, paddingRight: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Txt style={{ fontFamily: font.heavy, fontSize: 12 }}>{vibe}</Txt>
+              <IconClose size={14} c={color.paper} />
+            </Glass>
+          </Press>
+        ) : null}
+      </View>
     </View>
   );
 }

@@ -85,6 +85,7 @@ function redCup(): Chain {
     cut: [noor.id, mateo.id, sam.id],
     handoffs: [{ linkId: sam.id, to: 'you', expiresAt: now + 19 * H }],
     createdAt: now - 30 * H,
+    vibes: ['entertain', 'create'],
   };
 }
 
@@ -106,6 +107,7 @@ function doorway(): Chain {
     cut: [a.id, b.id, c.id, d.id],
     handoffs: [],
     createdAt: now - 40 * H,
+    vibes: ['entertain', 'surprise'],
   };
 }
 
@@ -122,6 +124,7 @@ function window_(): Chain {
     mood: 'Tender',
     length: 5,
     who: 'friends',
+    vibes: ['relax', 'inspire'],
     links: [a, b, c],
     cut: [a.id, b.id, c.id],
     handoffs: [],
@@ -129,8 +132,98 @@ function window_(): Chain {
   };
 }
 
+function sunset(): Chain {
+  const id = 'sunset';
+  const a = link(id, 'priya', null, 4.4, SCENES.mumbaiTable, 50, 'ss-priya');
+  const b = link(id, 'amara', a.id, 4.0, SCENES.lagosStreet, 48, 'ss-amara');
+  const c = link(id, 'sofia', b.id, 4.8, SCENES.baNight, 44, 'ss-sofia');
+  const d = link(id, 'kenji', c.id, 4.2, SCENES.osakaNeon, 41, 'ss-kenji');
+  return {
+    id,
+    title: 'Sunset around the world',
+    invitation: 'Film the last light where you are. Tilt down as it goes.',
+    starter: 'priya',
+    mood: 'Tender',
+    length: 4,
+    who: 'anyone',
+    links: [a, b, c, d],
+    cut: [a.id, b.id, c.id, d.id],
+    handoffs: [],
+    createdAt: now - 50 * H,
+    vibes: ['relax', 'inspire'],
+  };
+}
+
+function words(): Chain {
+  const id = 'words';
+  const a = link(id, 'ada', null, 3.5, SCENES.nairobiBalcony, 26, 'wd-ada');
+  const b = link(id, 'jonas', a.id, 3.0, SCENES.berlinStreet, 20, 'wd-jonas');
+  const c = link(id, 'lucas', b.id, 3.4, SCENES.saoPauloPark, 11, 'wd-lucas');
+  return {
+    id,
+    title: 'Teach me one word in your language',
+    invitation: 'Say one word you love, what it means, and point to it.',
+    starter: 'ada',
+    mood: 'Playful',
+    length: 9,
+    who: 'anyone',
+    links: [a, b, c],
+    cut: [a.id, b.id, c.id],
+    handoffs: [],
+    createdAt: now - 26 * H,
+    vibes: ['teach', 'talk', 'create'],
+  };
+}
+
+function knock(): Chain {
+  const id = 'knock';
+  const a = link(id, 'jonas', null, 4.0, SCENES.berlinStreet, 36, 'kn-jonas');
+  const b = link(id, 'mateo', a.id, 3.6, SCENES.cdmxKitchen, 30, 'kn-mateo');
+  const c = link(id, 'yuna', b.id, 4.2, SCENES.seoulWindow, 18, 'kn-yuna');
+  const d = link(id, 'sam', b.id, 3.8, SCENES.londonRoof, 15, 'kn-sam');
+  const e = link(id, 'elif', d.id, 3.3, SCENES.istanbulTable, 6, 'kn-elif');
+  return {
+    id,
+    title: 'The endless movie: someone knocks',
+    invitation: 'Ten seconds each. Someone knocks on a door. What happens next is yours.',
+    starter: 'jonas',
+    mood: 'Chaotic',
+    length: 10,
+    who: 'anyone',
+    links: [a, b, c, d, e],
+    cut: [a.id, b.id, c.id],
+    handoffs: [],
+    createdAt: now - 36 * H,
+    vibes: ['surprise', 'entertain', 'create'],
+  };
+}
+
+/** A chain you started, so the starter's controls can be tried. */
+function mine(): Chain {
+  const id = 'mine';
+  const a = link(id, 'you', null, 3.6, SCENES.youCounter, 14, 'mn-you');
+  const b = link(id, 'lucas', a.id, 3.2, SCENES.saoPauloPark, 9, 'mn-lucas');
+  const c = link(id, 'priya', a.id, 3.8, SCENES.mumbaiTable, 7, 'mn-priya');
+  const d = link(id, 'kenji', b.id, 3.4, SCENES.osakaNeon, 3, 'mn-kenji');
+  return {
+    id,
+    title: 'Show me your morning in one shot',
+    invitation: 'One shot of your morning. No cuts. Hand it on with your coffee.',
+    starter: 'you',
+    mood: 'Tender',
+    length: 6,
+    who: 'anyone',
+    links: [a, b, c, d],
+    cut: [a.id, b.id, d.id],
+    handoffs: [],
+    createdAt: now - 14 * H,
+    vibes: ['relax', 'inspire'],
+    remix: 'anyone',
+  };
+}
+
 export function seedChains(): Chain[] {
-  return [redCup(), doorway(), window_()];
+  return [redCup(), doorway(), window_(), knock(), sunset(), words(), mine()];
 }
 
 /** Links that arrive later in the story, so the "come back" moment can be played. */

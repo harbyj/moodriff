@@ -60,8 +60,9 @@ export function createMockRepository(): MoodRiffRepository {
       set({ me: { ...state.me, onboarded: true, joined: state.me.joined || join } });
     },
 
-    addLink(chainId, parentId, media: Media, duration) {
+    addLink(chainId, parentId, media: Media, duration, caption) {
       const l: Link = {
+        caption,
         id: uid('l'),
         chainId,
         author: 'you',
@@ -123,6 +124,48 @@ export function createMockRepository(): MoodRiffRepository {
 
     toggleFollowPerson(personId) {
       set({ follows: { ...state.follows, [personId]: !state.follows[personId] } });
+    },
+
+    updateChain(chainId, patch) {
+      updateChain(chainId, (c) => ({ ...c, ...patch }));
+    },
+
+    pickForCut(chainId, linkId) {
+      updateChain(chainId, (c) => {
+        const byId = (id: string | null) => c.links.find((l) => l.id === id);
+        const up: string[] = [];
+        let cur = byId(linkId);
+        while (cur) {
+          up.unshift(cur.id);
+          cur = byId(cur.parentId);
+        }
+        // then follow the earliest child down
+        let tip = byId(linkId);
+        while (tip) {
+          const kids = c.links.filter((l) => l.parentId === tip!.id).sort((a, b) => a.createdAt - b.createdAt);
+          tip = kids[0];
+          if (tip) up.push(tip.id);
+        }
+        return { ...c, cut: up };
+      });
+    },
+
+    removeLink(chainId, linkId) {
+      updateChain(chainId, (c) => {
+        const gone = new Set([linkId]);
+        let grew = true;
+        while (grew) {
+          grew = false;
+          for (const l of c.links) if (l.parentId && gone.has(l.parentId) && !gone.has(l.id)) {
+            gone.add(l.id);
+            grew = true;
+          }
+        }
+        const links = c.links.filter((l) => !gone.has(l.id));
+        let cut = c.cut.filter((id) => !gone.has(id));
+        if (cut.length === 0 && links[0]) cut = [links[0].id];
+        return { ...c, links, cut };
+      });
     },
 
     createChain(input: NewChainInput) {

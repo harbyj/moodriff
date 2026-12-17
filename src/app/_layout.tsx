@@ -59,6 +59,8 @@ export default function RootLayout() {
               <Stack.Screen name="wrapped" options={{ animation: 'fade' }} />
               <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
+              <Stack.Screen name="search" options={{ animation: 'fade' }} />
+              <Stack.Screen name="invite/[id]" options={{ presentation: 'modal' }} />
               <Stack.Screen name="comments" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: 'transparent' } }} />
             </Stack>
             <Toast />

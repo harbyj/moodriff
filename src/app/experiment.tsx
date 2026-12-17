@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { TextInput, View } from 'react-native';
+
+import { Avatar } from '@/components/Avatar';
+import { Press } from '@/components/Press';
+import { Group, Screen, Section } from '@/components/Screen';
+import { IconSend } from '@/components/Icons';
+import { Mono, Txt } from '@/components/Txt';
+import { PEOPLE } from '@/data/mock';
+import { extras, useExtras } from '@/lib/extras';
+import { toast } from '@/lib/ui';
+import { color, font } from '@/theme/tokens';
+
+/** Social experiments: everyone works towards one shared goal. */
+export default function Experiment() {
+  const ex = useExtras();
+  const story = ex.experiments[0];
+  const doors = ex.experiments[1];
+  const [word, setWord] = useState('');
+  const last = story.words[story.words.length - 1];
+  const myTurn = last?.author !== 'you';
+  const add = () => {
+    const w = word.trim().split(/\s+/)[0];
+    if (!w) return;
+    if (!myTurn) {
+      toast('Wait for someone else to add a word');
+      return;
+    }
+    extras.addWord(story.id, w);
+    setWord('');
+  };
+  return (
+    <Screen title="Experiments" kicker="ONE GOAL, EVERYONE">
+      <Section title={story.title} note={`${story.words.length}/${story.goal} WORDS`}>
+        <Group style={{ padding: 16, gap: 14 }}>
+          <Txt style={{ fontFamily: font.semibold, fontSize: 20, lineHeight: 30 }}>
+            {story.words.map((w, i) => (
+              <Txt key={i} style={{ fontFamily: w.author === 'you' ? font.black : font.semibold, fontSize: 20, color: w.author === 'you' ? color.blush : i === story.words.length - 1 ? color.paper : color.ash }}>
+                {`${w.word} `}
+              </Txt>
+            ))}
+            <Txt style={{ color: color.red, fontFamily: font.black, fontSize: 20 }}>_</Txt>
+          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {story.words.slice(-6).map((w, i) => (
+              <Avatar key={i} id={w.author} size={22} />
+            ))}
+            <Mono size={8}>{`LAST: ${PEOPLE[last?.author]?.name ?? ''}`}</Mono>
+          </View>
+          <Mono size={8}>{story.rule}</Mono>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TextInput value={word} onChangeText={setWord} onSubmitEditing={add} maxLength={24} placeholder={myTurn ? 'Your one word' : 'Wait for the next person'} placeholderTextColor={color.dim} editable={myTurn} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.bold, fontSize: 15 }} />
+            <Press accessibilityRole="button" accessibilityLabel="Add word" onPress={add} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: myTurn && word.trim() ? color.red : 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
+              <IconSend c={color.paper} />
+            </Press>
+          </View>
+          <Bar n={story.words.length} goal={story.goal} />
+        </Group>
+      </Section>
+      <Section title={doors.title} note={`${doors.words.length}/${doors.goal}`}>
+        <Group style={{ padding: 16, gap: 12 }}>
+          <Txt v="body">{doors.rule}</Txt>
+          <Bar n={doors.words.length} goal={doors.goal} />
+          <Press accessibilityRole="button" onPress={() => { extras.addWord(doors.id, 'door'); toast('Your door is number ' + (doors.words.length + 1)); }} style={{ height: 44, borderRadius: 22, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
+            <Txt style={{ fontFamily: font.black, fontSize: 15, color: color.paper }}>Add a door</Txt>
+          </Press>
+        </Group>
+      </Section>
+    </Screen>
+  );
+}
+
+function Bar({ n, goal }: { n: number; goal: number }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+        <View style={{ width: `${Math.min(100, (n / goal) * 100)}%`, height: 8, backgroundColor: color.paper }} />
+      </View>
+      <Mono size={8}>{`${Math.round((n / goal) * 100)}% TO THE GOAL`}</Mono>
+    </View>
+  );
+}

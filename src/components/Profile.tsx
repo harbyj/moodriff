@@ -17,10 +17,33 @@ import { Appear } from './Appear';
 import { Avatar } from './Avatar';
 import { LinkMark, Seam } from './Brand';
 import { Glass, GlassChip, Segmented } from './Glass';
-import { IconGlobe } from './Icons';
+import { IconBolt, IconGlobe, IconSend } from './Icons';
+import { TextInput } from 'react-native';
+import { extras, useExtras } from '@/lib/extras';
 import { Thumb } from './Thumb';
 import { Press } from './Press';
 import { Mono, Txt } from './Txt';
+
+const STATUS: Record<string, string> = {
+  noor: 'Golden hour hunting',
+  yuna: 'Pass me something soft',
+  sam: 'On the roof again',
+  priya: 'Third chai, still filming',
+  kenji: 'Raining here, perfect',
+  elif: 'Looking for endings',
+  lucas: 'Walking the dog, catch me',
+};
+
+function badgesFor(id: string, chains: number, started: number, links: number) {
+  return [
+    { name: 'First catch', line: 'Added a link to someone’s chain', got: links > 0 },
+    { name: 'Opener', line: 'Started a chain', got: started > 0 },
+    { name: 'Globetrotter', line: 'In chains across 5+ cities', got: chains >= 2 },
+    { name: 'Closer', line: 'Filmed the last link of a chain', got: id === 'elif' || id === 'kenji' },
+    { name: 'Other take', line: 'A fork that got picked for The Cut', got: id === 'ada' || id === 'you' },
+    { name: 'Night owl', line: 'Caught a link after midnight', got: id === 'kenji' || id === 'yuna' || id === 'you' },
+  ];
+}
 
 const fmt = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(0)}K` : n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
 
@@ -35,7 +58,16 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
   const chains = snap.chains.filter((c) => c.starter === id || c.links.some((l) => l.author === id));
   const following = !!snap.follows[id];
   const followers = p.followers + (following ? 1 : 0);
-  const tabs = [...(first ? [first.label] : []), 'Links', 'Chains'];
+  const ex = useExtras();
+  const name = me ? ex.profile.name : p.name;
+  const bio = me ? ex.profile.bio : p.bio;
+  const status = me ? ex.profile.status : STATUS[id];
+  const streak = me ? 6 : (p.followers % 23) + 1;
+  const badges = badgesFor(id, chains.length, chains.filter((c) => c.starter === id).length, links.length);
+  const book = ex.guestbook[id] ?? [];
+  const [note, setNote] = useState('');
+  const pinned = me ? snap.chains.find((c) => c.id === ex.profile.pinned) : snap.chains.find((c) => c.starter === id);
+  const tabs = [...(first ? [first.label] : []), 'Space', 'Links', 'Chains'];
   const [tab, setTab] = useState(tabs[0]);
 
   const playLink = (chain: Chain, link: Link) => {
@@ -73,9 +105,15 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
             <Mono size={9} c={color.paper}>{localTime(p.city, Date.now())}</Mono>
           </Glass>
         </View>
-        <Txt style={{ marginTop: 4, fontFamily: font.black, fontSize: 34, lineHeight: 36, letterSpacing: -1.1 }}>{p.name}</Txt>
+        <Txt style={{ marginTop: 4, fontFamily: font.black, fontSize: 34, lineHeight: 36, letterSpacing: -1.1 }}>{name}</Txt>
         <Mono c="rgba(247,247,248,0.72)">{`@${p.handle} · ${p.city}`}</Mono>
-        {p.bio ? <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: 'rgba(247,247,248,0.86)', textAlign: 'center' }}>{p.bio}</Txt> : null}
+        {bio ? <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: 'rgba(247,247,248,0.86)', textAlign: 'center' }}>{bio}</Txt> : null}
+        {status ? (
+          <GlassChip style={{ height: 28, borderRadius: 14 }}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#3DDC84' }} />
+            <Txt style={{ fontFamily: font.bold, fontSize: 12 }}>{status}</Txt>
+          </GlassChip>
+        ) : null}
       </View>
 
       <View style={{ paddingHorizontal: 16 }}>
@@ -96,7 +134,7 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
         <View style={{ marginTop: 10, flexDirection: 'row', gap: 8 }}>
           {me ? (
             <>
-              <Pill label="Edit profile" solid onPress={() => toast('Profile editing comes with accounts')} />
+              <Pill label="Edit profile" solid onPress={() => router.push('/edit-profile')} />
               <Pill label="Share profile" onPress={() => Share.share({ message: `Find me on moodriff: https://moodriff.app/@${p.handle}` })} />
             </>
           ) : (
@@ -118,6 +156,70 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
 
         <View style={{ marginTop: 14 }}>
           {first && tab === first.label ? first.node : null}
+          {tab === 'Space' ? (
+            <View style={{ gap: 14 }}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Glass tone="solid" radius={20} style={{ flex: 1, padding: 14, gap: 4 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <IconBolt size={16} c={color.blush} />
+                    <Txt style={{ fontFamily: font.black, fontSize: 22 }}>{`${streak} days`}</Txt>
+                  </View>
+                  <Mono size={8}>CATCH STREAK</Mono>
+                </Glass>
+                <Glass tone="solid" radius={20} style={{ flex: 1, padding: 14, gap: 4 }}>
+                  <Txt style={{ fontFamily: font.black, fontSize: 22 }}>{fmt(Math.round(followers * 3.7 + links.length * 41))}</Txt>
+                  <Mono size={8}>RIFFS RECEIVED</Mono>
+                </Glass>
+              </View>
+              <View style={{ gap: 8 }}>
+                <Mono size={9} style={{ marginLeft: 4 }}>BADGES</Mono>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {badges.map((b) => (
+                    <Glass key={b.name} tone="solid" radius={18} style={{ width: '48.6%', padding: 12, gap: 6, opacity: b.got ? 1 : 0.4 }}>
+                      <LinkMark width={26} first={color.paper} second={b.got ? color.red : color.dim} tail={false} />
+                      <Txt style={{ fontFamily: font.black, fontSize: 14 }}>{b.name}</Txt>
+                      <Txt style={{ fontFamily: font.regular, fontSize: 11.5, lineHeight: 15, color: color.smoke }}>{b.line}</Txt>
+                    </Glass>
+                  ))}
+                </View>
+              </View>
+              {pinned ? (
+                <View style={{ gap: 8 }}>
+                  <Mono size={9} style={{ marginLeft: 4 }}>PINNED</Mono>
+                  <ChainTile chain={pinned} who={id} big />
+                </View>
+              ) : null}
+              <View style={{ gap: 8 }}>
+                <Mono size={9} style={{ marginLeft: 4 }}>{`GUESTBOOK · ${book.length}`}</Mono>
+                {!me ? (
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TextInput value={note} onChangeText={setNote} maxLength={120} placeholder={`Sign ${name}’s guestbook`} placeholderTextColor={color.dim} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.semibold, fontSize: 14 }} />
+                    <Press
+                      accessibilityRole="button"
+                      accessibilityLabel="Sign"
+                      disabled={!note.trim()}
+                      onPress={() => {
+                        extras.sign(id, note.trim());
+                        setNote('');
+                      }}
+                      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: note.trim() ? color.paper : 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
+                      <IconSend c={note.trim() ? color.ink : color.smoke} />
+                    </Press>
+                  </View>
+                ) : null}
+                {book.length === 0 ? <Empty text="No notes yet." /> : null}
+                {book.map((g) => (
+                  <Glass key={g.id} tone="solid" radius={18} style={{ padding: 12, flexDirection: 'row', gap: 10 }}>
+                    <Avatar id={g.author} size={30} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Mono size={8}>{`${PEOPLE[g.author]?.name} · ${PEOPLE[g.author]?.city}`}</Mono>
+                      <Txt style={{ fontFamily: font.semibold, fontSize: 14, lineHeight: 19 }}>{g.text}</Txt>
+                    </View>
+                  </Glass>
+                ))}
+              </View>
+            </View>
+          ) : null}
           {tab === 'Links' ? (
             links.length ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>

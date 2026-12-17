@@ -16,7 +16,7 @@ import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
 import { pad2, pathOf, useRepo, useSnapshot } from '@/data/store';
 import type { Activity, Chain, Link } from '@/data/types';
-import { toast, uiStore, useUI } from '@/lib/ui';
+import { uiStore, useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
 
 /** Coming back: what happened to the links you passed on. */
@@ -50,7 +50,7 @@ export default function You() {
               </View>
             }
             right={
-              <GlassButton label="Settings" onPress={() => toast('Settings come with accounts')}>
+              <GlassButton label="Settings" onPress={() => router.push('/settings')}>
                 <IconMenu c={color.paper} />
               </GlassButton>
             }
@@ -135,7 +135,21 @@ export default function You() {
                     </Press>
                   ) : null}
 
-                  <Glass tone="solid" radius={24} style={{ marginTop: 18 }}>
+                  <View style={{ marginTop: 18, flexDirection: 'row', gap: 8 }}>
+                    {[
+                      { label: 'Saved', href: '/saved' },
+                      { label: 'Drafts', href: '/drafts' },
+                      { label: 'Capsules', href: '/capsules' },
+                      { label: 'Circles', href: '/circles' },
+                    ].map((q) => (
+                      <Press key={q.href} accessibilityRole="button" onPress={() => router.push(q.href as never)} style={{ flex: 1 }}>
+                        <Glass tone="solid" radius={18} style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                          <Txt style={{ fontFamily: font.heavy, fontSize: 13 }}>{q.label}</Txt>
+                        </Glass>
+                      </Press>
+                    ))}
+                  </View>
+                  <Glass tone="solid" radius={24} style={{ marginTop: 12 }}>
                     {snap.activity
                       .filter((a) => a.kind !== 'caught' && !(a.kind === 'open' && !handoff))
                       .map((a, k) => (

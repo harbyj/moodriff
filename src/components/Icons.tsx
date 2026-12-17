@@ -205,3 +205,64 @@ export const IconGlobe = ({ size = 14, c = '#fff' }: P) => (
     <Path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5S14.5 17.9 12 20.5M12 3.5C9.5 6.1 8.4 8.9 8.4 12s1.1 5.9 3.6 8.5" />
   </Svg>
 );
+export const IconSpark = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z" />
+    <Path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+  </Svg>
+);
+export const IconQR = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Rect x={4} y={4} width={6} height={6} rx={1.2} />
+    <Rect x={14} y={4} width={6} height={6} rx={1.2} />
+    <Rect x={4} y={14} width={6} height={6} rx={1.2} />
+    <Path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19h1.5M19 14h1" />
+  </Svg>
+);
+export const IconLock = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Rect x={5} y={10.5} width={14} height={9.5} rx={2.5} />
+    <Path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+  </Svg>
+);
+export const IconUsers = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Circle cx={9} cy={9} r={3.2} />
+    <Path d="M3.5 19c1-2.8 3-4 5.5-4s4.5 1.2 5.5 4" />
+    <Path d="M15.5 6.2a3 3 0 0 1 0 5.6M17.5 15.3c1.4.5 2.4 1.7 3 3.7" />
+  </Svg>
+);
+export const IconHourglass = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Path d="M7 4h10M7 20h10M8 4c0 4 8 5 8 8s-8 4-8 8M16 4c0 4-8 5-8 8s8 4 8 8" />
+  </Svg>
+);
+export const IconBolt = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Path d="M13 3.5L5.5 13.5H12l-1 7 7.5-10H12z" />
+  </Svg>
+);
+export const IconEdit = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Path d="M5 19l1-4 9.5-9.5 3 3L9 18z" />
+    <Path d="M13.5 7.5l3 3" />
+  </Svg>
+);
+export const IconUpload = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Rect x={3.5} y={4.5} width={17} height={15} rx={3} />
+    <Path d="M3.5 16l5-4.5 4 3.5 3-2.5 5 4" />
+    <Circle cx={15.5} cy={9} r={1.6} />
+  </Svg>
+);
+export const IconSplit = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7}>
+    <Rect x={3.5} y={5} width={7.5} height={14} rx={2} />
+    <Rect x={13} y={5} width={7.5} height={14} rx={2} />
+  </Svg>
+);
+export const IconBook = ({ size = 20, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.7} strokeLinejoin="round">
+    <Path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13" />
+  </Svg>
+);

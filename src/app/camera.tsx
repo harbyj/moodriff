@@ -1,8 +1,9 @@
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,7 +11,9 @@ import { Appear } from '@/components/Appear';
 import { Seam } from '@/components/Brand';
 import { Button, RoundButton } from '@/components/Buttons';
 import { Grain } from '@/components/Grain';
-import { IconFlip, IconGhost } from '@/components/Icons';
+import { IconFlip, IconGhost, IconUpload } from '@/components/Icons';
+import { extras } from '@/lib/extras';
+import { toast } from '@/lib/ui';
 import { MediaView } from '@/components/Media';
 import { haptic, Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
@@ -29,7 +32,9 @@ type Phase = 'idle' | 'rec' | 'done';
  * a ghost, so you can line up the catch. 2 to 6 seconds.
  */
 export default function Camera() {
-  const { chainId, parentId } = useLocalSearchParams<{ chainId: string; parentId: string }>();
+  const { chainId, parentId, draft } = useLocalSearchParams<{ chainId: string; parentId: string; draft?: string }>();
+  const fromDraft = draft ? extras.get().drafts.find((d) => d.id === draft) : undefined;
+  const [caption, setCaption] = useState(fromDraft?.caption ?? '');
   const chain = useChain(chainId);
   const repo = useRepo();
   const insets = useSafeAreaInsets();
@@ -43,9 +48,11 @@ export default function Camera() {
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
   const [ghost, setGhost] = useState(true);
-  const [phase, setPhase] = useState<Phase>('idle');
+  const [phase, setPhase] = useState<Phase>(fromDraft ? 'done' : 'idle');
   const [secs, setSecs] = useState(0);
-  const [clip, setClip] = useState<{ media: Media; duration: number } | null>(null);
+  const [clip, setClip] = useState<{ media: Media; duration: number } | null>(
+    fromDraft ? { media: fromDraft.uri ? { type: 'video', uri: fromDraft.uri } : { type: 'scene', scene: SCENES.youCounter }, duration: fromDraft.seconds } : null,
+  );
   const [warn, setWarn] = useState<string | null>(null);
   const cam = useRef<CameraView>(null);
   const startedAt = useRef(0);
@@ -131,9 +138,32 @@ export default function Camera() {
     elapsed.value = withTiming(0, { duration: 200 });
   };
 
+  const fromLibrary = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['videos'], videoMaxDuration: MAX, allowsEditing: true, quality: 0.8 }).catch(() => null);
+    const a = res && !res.canceled ? res.assets[0] : null;
+    if (!a) return;
+    const d = Math.min(MAX, Math.max(MIN, (a.duration ?? 4000) / 1000));
+    if ((a.duration ?? 0) / 1000 > MAX) toast(`Trimmed to the first ${MAX} seconds`);
+    setClip({ media: { type: 'video', uri: a.uri }, duration: Math.round(d * 10) / 10 });
+    setPhase('done');
+  };
+
+  const saveDraft = () => {
+    if (!chain || !clip) return;
+    if (fromDraft) extras.dropDraft(fromDraft.id);
+    extras.saveDraft({ chainId: chain.id, parentId: parent?.id ?? 'none', uri: clip.media.type === 'video' ? clip.media.uri : undefined, caption, seconds: clip.duration });
+    toast('Saved to Drafts');
+    router.back();
+  };
+
   const useIt = () => {
     if (!chain || !clip) return;
-    const l = repo.addLink(chain.id, parent?.id ?? null, clip.media, clip.duration);
+    if (chain.closed) {
+      toast('The starter closed this chain');
+      return;
+    }
+    if (fromDraft) extras.dropDraft(fromDraft.id);
+    const l = repo.addLink(chain.id, parent?.id ?? null, clip.media, clip.duration, caption.trim() || undefined);
     haptic.success();
     router.replace({ pathname: '/pass', params: { chainId: chain.id, linkId: l.id } });
   };
@@ -270,6 +300,16 @@ export default function Camera() {
           <Txt style={{ fontFamily: font.heavy, fontSize: 24, letterSpacing: -0.5 }}>{heading}</Txt>
           <Mono c={warn ? color.blush : color.ash}>{warn ?? status}</Mono>
         </View>
+        {done ? (
+          <TextInput
+            value={caption}
+            onChangeText={setCaption}
+            maxLength={80}
+            placeholder="Add a caption (optional)"
+            placeholderTextColor={color.dim}
+            style={{ marginTop: 10, height: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.semibold, fontSize: 14 }}
+          />
+        ) : null}
         <View style={{ marginTop: 12, height: 24, flexDirection: 'row', alignItems: 'center' }}>
           {parent ? (
             <>
@@ -289,10 +329,15 @@ export default function Camera() {
         </View>
         <View style={{ flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ width: 96 }}>
-            {parent ? (
-              <View style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
-                <MediaView media={parent.media} still={0.93} grain={0} />
-              </View>
+            {done ? (
+              <Press accessibilityRole="button" onPress={saveDraft} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)', justifyContent: 'center', alignSelf: 'flex-start' }}>
+                <Txt style={{ fontFamily: font.bold, fontSize: 13, color: color.paper }}>Save draft</Txt>
+              </Press>
+            ) : !rec ? (
+              <Press accessibilityRole="button" accessibilityLabel="Upload from your library" onPress={fromLibrary} style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' }}>
+                <IconUpload c={color.paper} />
+                <Mono size={7} c={color.ash} style={{ marginTop: 2 }}>UPLOAD</Mono>
+              </Press>
             ) : null}
           </View>
           <Press

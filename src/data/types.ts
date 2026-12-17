@@ -65,7 +65,14 @@ export interface Chain {
   cut: string[];
   handoffs: Handoff[];
   createdAt: number;
+  /** What a viewer can ask for in mood discovery (entertain, relax, teach...). */
+  vibes?: Vibe[];
+  /** Starter's controls. */
+  closed?: boolean;
+  remix?: 'anyone' | 'followers' | 'nobody';
 }
+
+export type Vibe = 'entertain' | 'inspire' | 'surprise' | 'teach' | 'create' | 'relax' | 'talk' | 'random';
 
 export interface CollectionPhoto {
   id: string;

@@ -32,7 +32,7 @@ export interface MoodRiffRepository {
   subscribe(listener: () => void): () => void;
 
   finishOnboarding(join: boolean): void;
-  addLink(chainId: string, parentId: string | null, media: Media, duration: number): Link;
+  addLink(chainId: string, parentId: string | null, media: Media, duration: number, caption?: string): Link;
   passLink(chainId: string, linkId: string, to: string, note?: string): void;
   sendMessage(conversationId: string, text: string): void;
   /** Returns the DM conversation with a person, creating it if needed. */
@@ -52,6 +52,12 @@ export interface MoodRiffRepository {
   reportComment(commentId: string): void;
   /** Double-tap. Adds a riff; a second double-tap does not remove it. */
   riff(chainId: string): void;
+  /** Starter's controls. */
+  updateChain(chainId: string, patch: Partial<Pick<Chain, 'closed' | 'remix' | 'who' | 'length' | 'title' | 'invitation'>>): void;
+  /** Put a take into The Cut at its position (the starter picks). */
+  pickForCut(chainId: string, linkId: string): void;
+  /** Remove a link (and anything that follows only it). */
+  removeLink(chainId: string, linkId: string): void;
   /** Prototype only: fast-forward time so the next part of the story arrives. */
   advanceStory(): void;
 }

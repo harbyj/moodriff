@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 
-import { IconBookmark, IconChat, IconEyeOff, IconFlag, IconMute, IconSound } from './Icons';
+import { IconBookmark, IconChat, IconEdit, IconEyeOff, IconFlag, IconLock, IconMute, IconQR, IconSound } from './Icons';
+import { extras } from '@/lib/extras';
 import { Sheet, SheetRow } from './Sheet';
 import { PEOPLE } from '@/data/mock';
 import type { Chain, Conversation } from '@/data/types';
@@ -14,6 +15,26 @@ export function MoreSheet({ visible, onClose, chain, chat, following }: { visibl
   const inCrew = crew.has('you');
   return (
     <Sheet visible={visible} onClose={onClose} title={chain.title.toUpperCase()}>
+      {chain.starter === 'you' ? (
+        <SheetRow
+          icon={<IconEdit size={20} c={color.paper} />}
+          label="Manage your chain"
+          detail="Close it, set remix rules, pick The Cut, remove links"
+          onPress={() => {
+            onClose();
+            router.push({ pathname: '/manage/[id]', params: { id: chain.id } });
+          }}
+        />
+      ) : null}
+      <SheetRow
+        icon={<IconQR size={20} c={color.paper} />}
+        label="Invite with a code"
+        detail="A link and QR code that opens this chain at its open slot"
+        onPress={() => {
+          onClose();
+          router.push({ pathname: '/invite/[id]', params: { id: chain.id } });
+        }}
+      />
       <SheetRow
         icon={<IconBookmark size={20} c={color.paper} fill={following ? color.paper : 'none'} />}
         label={following ? 'Following this chain' : 'Follow this chain'}
@@ -54,6 +75,18 @@ export function MoreSheet({ visible, onClose, chain, chat, following }: { visibl
           toast('Hidden. You will see fewer like this');
         }}
       />
+      {chain.starter !== 'you' ? (
+        <SheetRow
+          icon={<IconLock size={20} c={color.paper} />}
+          label={`Block ${PEOPLE[chain.starter]?.name ?? 'starter'}`}
+          detail="Their chains and links stop showing up. Undo in Settings"
+          onPress={() => {
+            extras.block(chain.starter);
+            onClose();
+            toast(`Blocked ${PEOPLE[chain.starter]?.name}. Undo in Settings`);
+          }}
+        />
+      ) : null}
       <SheetRow
         icon={<IconFlag size={20} c={color.blush} />}
         label="Report"

@@ -8,7 +8,8 @@ import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
 import { LinkMark, Seam } from '@/components/Brand';
 import { Glass, GlassChip } from '@/components/Glass';
-import { IconSearch } from '@/components/Icons';
+import { IconBolt, IconClock, IconHourglass, IconSearch, IconSplit, IconUsers, IconBook } from '@/components/Icons';
+import { Still } from '@/components/Still';
 import { useNavHeight } from '@/components/NavBar';
 import { PhotoTile } from '@/components/PhotoTile';
 import { Press } from '@/components/Press';
@@ -20,6 +21,15 @@ import type { Chain, Mood } from '@/data/types';
 import { localTime } from '@/lib/cities';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+
+const WAYS = [
+  { href: '/elsewhere', title: 'Elsewhere', line: 'Same prompt as a stranger far away. Blind reveal.', still: 'dw-kenji', icon: <IconSplit size={18} c={color.paper} /> },
+  { href: '/moment', title: 'Same Moment', line: 'Everyone films the same second, worldwide.', still: 'red-cup-later-amara', icon: <IconClock size={18} c={color.paper} /> },
+  { href: '/circles', title: 'Riff Circles', line: 'Small groups that end on purpose.', still: 'wn-priya', icon: <IconUsers size={18} c={color.paper} /> },
+  { href: '/now', title: 'Riff Now', line: 'Free for a bit? Match with someone free too.', still: 'rc-jonas', icon: <IconBolt size={18} c={color.paper} /> },
+  { href: '/capsules', title: 'Time capsules', line: 'Seal clips. Open them in a year.', still: 'rc-noor', icon: <IconHourglass size={18} c={color.paper} /> },
+  { href: '/experiment', title: 'Experiments', line: 'One story, one word each.', still: 'wn-sofia', icon: <IconBook size={18} c={color.paper} /> },
+];
 
 const MOODS: (Mood | 'All')[] = ['All', 'Playful', 'Tender', 'Chaotic', 'Late night'];
 
@@ -43,10 +53,12 @@ export default function Discover() {
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: navH + 28 }}>
         <View style={{ paddingHorizontal: 16 }}>
           <Txt style={{ marginLeft: 4, fontFamily: font.black, fontSize: 34, letterSpacing: -1.1 }}>Discover</Txt>
-          <Glass tone="solid" radius={22} style={{ marginTop: 14, height: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
-            <IconSearch size={18} c={color.smoke} />
-            <Txt style={{ fontFamily: font.semibold, fontSize: 15, color: color.smoke }}>Chains, people, cities</Txt>
-          </Glass>
+          <Press accessibilityRole="search" accessibilityLabel="Search" hapticOn={null} scaleTo={0.99} onPress={() => router.push('/search')}>
+            <Glass tone="solid" radius={22} style={{ marginTop: 14, height: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+              <IconSearch size={18} c={color.smoke} />
+              <Txt style={{ fontFamily: font.semibold, fontSize: 15, color: color.smoke }}>Chains, people, cities</Txt>
+            </Glass>
+          </Press>
 
           <Appear y={14}>
             <Press accessibilityRole="button" scaleTo={0.985} onPress={() => router.push('/daily')} style={{ marginTop: 18, height: 220, borderRadius: 28, overflow: 'hidden', backgroundColor: color.panel }}>
@@ -119,6 +131,26 @@ export default function Discover() {
             );
           })}
         </ScrollView>
+
+        <View style={{ marginTop: 26, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Txt style={{ fontFamily: font.black, fontSize: 20, letterSpacing: -0.4 }}>More ways to riff</Txt>
+          <Mono size={8}>NEW</Mono>
+        </View>
+        <View style={{ marginTop: 12, paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {WAYS.map((w, k) => (
+            <Appear key={w.href} y={12} delay={k * 40} style={{ width: '48.8%' }}>
+              <Press accessibilityRole="button" accessibilityLabel={w.title} scaleTo={0.97} onPress={() => router.push(w.href as never)} style={{ height: 168, borderRadius: 24, overflow: 'hidden', backgroundColor: color.panel }}>
+                <Still id={w.still} style={{ position: 'absolute', inset: 0 }} />
+                <LinearGradient colors={['rgba(21,20,25,0.2)', 'rgba(21,20,25,0.92)']} style={{ position: 'absolute', inset: 0 }} />
+                <View style={{ position: 'absolute', left: 12, top: 12, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(247,247,248,0.14)', alignItems: 'center', justifyContent: 'center' }}>{w.icon}</View>
+                <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 3 }}>
+                  <Txt style={{ fontFamily: font.black, fontSize: 17, letterSpacing: -0.3 }}>{w.title}</Txt>
+                  <Txt style={{ fontFamily: font.semibold, fontSize: 11.5, lineHeight: 15, color: color.ash }}>{w.line}</Txt>
+                </View>
+              </Press>
+            </Appear>
+          ))}
+        </View>
 
         <View style={{ marginTop: 26, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <Txt style={{ fontFamily: font.black, fontSize: 20, letterSpacing: -0.4 }}>Around the world</Txt>
