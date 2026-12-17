@@ -5,68 +5,74 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSnapshot } from '@/data/store';
 import { color, font } from '@/theme/tokens';
-import { IconPlus, IconWatch, IconYou } from './Icons';
+import { Glass } from './Glass';
+import { IconChat, IconPlus, IconSearch, IconWatch, IconYou } from './Icons';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
-export const NAV_H = 56;
+export const NAV_H = 62;
 
+/** How much room to leave at the bottom of a tab screen for the floating bar. */
 export function useNavHeight() {
   const insets = useSafeAreaInsets();
-  return NAV_H + Math.max(insets.bottom, 8);
+  return NAV_H + Math.max(insets.bottom - 6, 14) + 8;
 }
 
-/** Watch / Add / You. Add is the one red key: it always means "join in". */
+const TABS = [
+  { route: 'index', label: 'Watch', Icon: IconWatch },
+  { route: 'discover', label: 'Discover', Icon: IconSearch },
+  { route: 'inbox', label: 'Inbox', Icon: IconChat },
+  { route: 'you', label: 'You', Icon: IconYou },
+] as const;
+
+/**
+ * Floating glass tab bar, detached from the edge so footage runs underneath.
+ * The red key beside it always means "join in": start a chain or catch a link.
+ */
 export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
   const current = state.routes[state.index]?.name;
-  const h = useNavHeight();
-  const unread = useSnapshot().activity.some((a) => a.unread);
+  const insets = useSafeAreaInsets();
+  const snap = useSnapshot();
+  const unread = snap.activity.some((a) => a.unread);
+  const chats = snap.conversations.reduce((n, c) => n + c.unread, 0);
   const { width, height } = useWindowDimensions();
   if (width > height) return null;
-  const item = (key: 'watch' | 'you', label: string, route: 'index' | 'you', Icon: typeof IconWatch) => {
-    const on = current === route;
-    const c = on ? color.paper : color.smoke;
-    return (
-      <Press
-        accessibilityRole="tab"
-        accessibilityState={{ selected: on }}
-        onPress={() => {
-          const r = state.routes.find((x) => x.name === route);
-          if (!on && r) navigateToTab(r.key);
-        }}
-        style={{ alignSelf: 'center', minWidth: 64, height: 52, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-        <View>
-          <Icon c={c} />
-          {key === 'you' && unread ? (
-            <View style={{ position: 'absolute', top: -1, right: -3, width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} />
-          ) : null}
-        </View>
-        <Txt style={{ fontFamily: font.semibold, fontSize: 11, color: c }}>{label}</Txt>
-      </Press>
-    );
-  };
   return (
-    <View
-      style={{
-        height: h,
-        paddingBottom: h - NAV_H,
-        borderTopWidth: 1,
-        borderTopColor: color.hairline,
-        backgroundColor: color.ink,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-around',
-      }}>
-      {item('watch', 'Watch', 'index', IconWatch)}
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom - 6, 14), height: NAV_H, flexDirection: 'row', gap: 10 }}>
+      <Glass radius={NAV_H / 2} intensity={45} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5, gap: 2 }}>
+        {TABS.map(({ route, label, Icon }) => {
+          const on = current === route;
+          const c = on ? color.paper : 'rgba(247,247,248,0.66)';
+          const dot = (route === 'you' && unread) || (route === 'inbox' && chats > 0);
+          return (
+            <Press
+              key={route}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                const r = state.routes.find((x) => x.name === route);
+                if (!on && r) navigateToTab(r.key);
+              }}
+              style={{ flex: 1, height: 52, borderRadius: 26, backgroundColor: on ? 'rgba(255,255,255,0.16)' : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+              <View>
+                <Icon c={c} size={22} />
+                {dot ? <View style={{ position: 'absolute', top: -1, right: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: color.red, borderWidth: 1.5, borderColor: '#2A2930' }} /> : null}
+              </View>
+              <Txt style={{ fontFamily: on ? font.heavy : font.bold, fontSize: 10, color: c }}>{label}</Txt>
+            </Press>
+          );
+        })}
+      </Glass>
       <Press
         accessibilityRole="button"
-        accessibilityLabel="Add: start a chain or catch a link"
+        accessibilityLabel="Start a chain or catch a link"
         hapticOn="thud"
         onPress={() => router.push('/start')}
-        style={{ width: 56, height: 40, borderRadius: 14, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
-        <IconPlus c={color.ink} />
+        style={{ width: NAV_H, height: NAV_H, borderRadius: NAV_H / 2, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center', shadowColor: color.red, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.4)' }} />
+        <IconPlus c={color.paper} size={26} w={2.6} />
       </Press>
-      {item('you', 'You', 'you', IconYou)}
     </View>
   );
 }

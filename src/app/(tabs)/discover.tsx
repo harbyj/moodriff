@@ -1,0 +1,150 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Appear } from '@/components/Appear';
+import { Avatar } from '@/components/Avatar';
+import { LinkMark, Seam } from '@/components/Brand';
+import { Glass, GlassChip } from '@/components/Glass';
+import { IconSearch } from '@/components/Icons';
+import { useNavHeight } from '@/components/NavBar';
+import { PhotoTile } from '@/components/PhotoTile';
+import { Press } from '@/components/Press';
+import { Thumb } from '@/components/Thumb';
+import { Mono, Txt } from '@/components/Txt';
+import { PEOPLE } from '@/data/mock';
+import { isFinished, pad2, pathOf, useRepo, useSnapshot } from '@/data/store';
+import type { Chain, Mood } from '@/data/types';
+import { localTime } from '@/lib/cities';
+import { uiStore } from '@/lib/ui';
+import { color, font } from '@/theme/tokens';
+
+const MOODS: (Mood | 'All')[] = ['All', 'Playful', 'Tender', 'Chaotic', 'Late night'];
+
+/** Discover: today's prompt, chains with an open slot, moods, people around the world. */
+export default function Discover() {
+  const snap = useSnapshot();
+  const repo = useRepo();
+  const insets = useSafeAreaInsets();
+  const navH = useNavHeight();
+  const [mood, setMood] = useState<Mood | 'All'>('All');
+  const open = snap.chains.filter((c) => !isFinished(c, pathOf(c)) && (mood === 'All' || c.mood === mood));
+  const watch = (c: Chain) => {
+    uiStore.setVia(c.id, undefined);
+    uiStore.focusChain(c.id);
+    router.navigate('/');
+  };
+  const people = ['yuna', 'kenji', 'sofia', 'ada', 'priya', 'lucas', 'elif', 'amara'];
+
+  return (
+    <View style={{ flex: 1, backgroundColor: color.ink }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: navH + 28 }}>
+        <View style={{ paddingHorizontal: 16 }}>
+          <Txt style={{ marginLeft: 4, fontFamily: font.black, fontSize: 34, letterSpacing: -1.1 }}>Discover</Txt>
+          <Glass tone="solid" radius={22} style={{ marginTop: 14, height: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 }}>
+            <IconSearch size={18} c={color.smoke} />
+            <Txt style={{ fontFamily: font.semibold, fontSize: 15, color: color.smoke }}>Chains, people, cities</Txt>
+          </Glass>
+
+          <Appear y={14}>
+            <Press accessibilityRole="button" scaleTo={0.985} onPress={() => router.push('/daily')} style={{ marginTop: 18, height: 220, borderRadius: 28, overflow: 'hidden', backgroundColor: color.panel }}>
+              <View style={{ position: 'absolute', inset: 0, flexDirection: 'row', flexWrap: 'wrap' }}>
+                {snap.collection.photos.slice(0, 6).map((ph, i) => (
+                  <View key={ph.id} style={{ width: '33.34%', height: '50%' }}>
+                    <PhotoTile photo={ph} variant={i} />
+                  </View>
+                ))}
+              </View>
+              <LinearGradient colors={['rgba(21,20,25,0.1)', 'rgba(21,20,25,0.92)']} style={{ position: 'absolute', inset: 0 }} />
+              <GlassChip style={{ position: 'absolute', left: 14, top: 14 }}>
+                <Mono size={8} c={color.paper}>TODAY · EVERYONE, ONE PROMPT</Mono>
+              </GlassChip>
+              <View style={{ position: 'absolute', left: 16, right: 16, bottom: 16, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Txt style={{ fontFamily: font.black, fontSize: 24, lineHeight: 26, letterSpacing: -0.6 }}>{snap.collection.prompt}</Txt>
+                  <Mono size={8} c={color.ash}>{`${snap.collection.total.toLocaleString('en-US')} PHOTOS · ${snap.collection.cities} CITIES`}</Mono>
+                </View>
+                <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: color.red, justifyContent: 'center' }}>
+                  <Txt style={{ fontFamily: font.heavy, fontSize: 14, color: color.paper }}>Add yours</Txt>
+                </View>
+              </View>
+            </Press>
+          </Appear>
+        </View>
+
+        <View style={{ marginTop: 26, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Txt style={{ fontFamily: font.black, fontSize: 20, letterSpacing: -0.4 }}>Open now</Txt>
+          <Mono size={8}>CATCH THE NEXT LINK</Mono>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingTop: 12 }}>
+          {MOODS.map((m) => (
+            <Press key={m} accessibilityRole="button" accessibilityState={{ selected: mood === m }} onPress={() => setMood(m)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: mood === m ? color.paper : 'rgba(255,255,255,0.08)', justifyContent: 'center' }}>
+              <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: mood === m ? color.ink : color.ash }}>{m}</Txt>
+            </Press>
+          ))}
+        </ScrollView>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={232} decelerationRate="fast" contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingTop: 12 }}>
+          {open.map((c, k) => {
+            const path = pathOf(c);
+            const last = path[path.length - 1];
+            return (
+              <Appear key={c.id} y={14} delay={k * 60}>
+                <Press accessibilityRole="button" accessibilityLabel={`${c.title}, link ${path.length + 1} is open`} scaleTo={0.98} onPress={() => watch(c)} style={{ width: 220, height: 300, borderRadius: 26, overflow: 'hidden', backgroundColor: color.panel }}>
+                  {last ? <Thumb link={last} style={{ position: 'absolute', inset: 0 }} /> : null}
+                  <LinearGradient colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.92)']} locations={[0.35, 1]} style={{ position: 'absolute', inset: 0 }} />
+                  <GlassChip style={{ position: 'absolute', left: 12, top: 12 }}>
+                    <Txt style={{ fontFamily: font.heavy, fontSize: 11 }}>{c.mood}</Txt>
+                  </GlassChip>
+                  <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, gap: 8 }}>
+                    <Txt numberOfLines={2} style={{ fontFamily: font.black, fontSize: 20, lineHeight: 22, letterSpacing: -0.4 }}>{c.title}</Txt>
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      {path.slice(-4).map((l, i) => (
+                        <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                          {i > 0 ? <Seam h={12} stroke="rgba(247,247,248,0.5)" /> : null}
+                          <Thumb link={l} style={{ width: 20, height: 26, borderRadius: 6 }} />
+                        </View>
+                      ))}
+                      <Seam h={12} stroke="rgba(247,247,248,0.5)" />
+                      <View style={{ height: 26, paddingHorizontal: 8, borderRadius: 8, backgroundColor: color.red, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                        <LinkMark width={16} first={color.paper} second={color.ink} tail={false} />
+                        <Mono size={8} c={color.paper}>{pad2(path.length + 1)}</Mono>
+                      </View>
+                    </View>
+                    <Mono size={8} c={color.ash}>{`${path.length} OF ${c.length} · ${new Set(path.map((l) => PEOPLE[l.author]?.city)).size} CITIES`}</Mono>
+                  </View>
+                </Press>
+              </Appear>
+            );
+          })}
+        </ScrollView>
+
+        <View style={{ marginTop: 26, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Txt style={{ fontFamily: font.black, fontSize: 20, letterSpacing: -0.4 }}>Around the world</Txt>
+          <Mono size={8}>LOCAL TIME</Mono>
+        </View>
+        <View style={{ marginTop: 12, paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {people.map((id) => {
+            const p = PEOPLE[id];
+            const following = !!snap.follows[id];
+            return (
+              <Glass key={id} tone="solid" radius={22} style={{ width: '48.8%', padding: 12, gap: 10 }}>
+                <Press accessibilityRole="link" onPress={() => router.push({ pathname: '/profile/[id]', params: { id } })} hapticOn={null} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Avatar id={id} size={40} />
+                  <View style={{ flex: 1 }}>
+                    <Txt numberOfLines={1} style={{ fontFamily: font.black, fontSize: 15 }}>{p.name}</Txt>
+                    <Mono size={8} numberOfLines={1}>{`${p.city} · ${localTime(p.city, Date.now())}`}</Mono>
+                  </View>
+                </Press>
+                <Press accessibilityRole="button" onPress={() => repo.toggleFollowPerson(id)} style={{ height: 32, borderRadius: 16, backgroundColor: following ? 'rgba(255,255,255,0.08)' : color.paper, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: following ? color.ash : color.ink }}>{following ? 'Following' : 'Follow'}</Txt>
+                </Press>
+              </Glass>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}

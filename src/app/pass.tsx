@@ -7,8 +7,8 @@ import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
 import { LinkMark } from '@/components/Brand';
 import { Button, RoundButton } from '@/components/Buttons';
-import { MediaView } from '@/components/Media';
 import { haptic, Press } from '@/components/Press';
+import { Thumb } from '@/components/Thumb';
 import { Mono, Txt } from '@/components/Txt';
 import { FRIENDS, PEOPLE } from '@/data/mock';
 import { linkById, pad2, pathOf, useChain, useRepo } from '@/data/store';
@@ -148,7 +148,7 @@ export default function Pass() {
                 {...responder.panHandlers}
                 accessibilityLabel="Your clip. Drag up toward a friend to throw it"
                 style={{ width: TOKEN_W, height: TOKEN_H, borderRadius: 14, overflow: 'hidden', borderWidth: 2, borderColor: color.red, transform: [{ translateX: pos.x }, { translateY: pos.y }, { scale }] }}>
-                <MediaView media={link.media} still={0.5} grain={0.08} playing={false} />
+                <Thumb link={link} style={{ position: 'absolute', inset: 0 }} />
                 <View style={{ position: 'absolute', left: 8, bottom: 8 }}>
                   <Mono c={color.paper} size={8}>{`LINK ${pad2(n)}`}</Mono>
                 </View>
@@ -162,7 +162,7 @@ export default function Pass() {
             placeholder={`Add a note for ${name} (optional)`}
             placeholderTextColor={color.smoke}
             selectionColor={color.red}
-            style={{ height: 46, borderRadius: 23, backgroundColor: color.panel, color: color.paper, paddingHorizontal: 16, fontFamily: font.semibold, fontSize: 14 }}
+            style={{ height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: color.paper, paddingHorizontal: 16, fontFamily: font.semibold, fontSize: 14 }}
           />
           <View style={{ marginTop: 12, marginBottom: insets.bottom + 12 }}>
             <Button chain label={`Pass to ${name}`} onPress={() => throwTo(FRIENDS.indexOf(pick))} />
@@ -190,16 +190,16 @@ function PassedSheet({ name, title, bottom }: { name: string; title: string; bot
   const ss = pad2(left % 60);
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(11,10,13,0.6)', justifyContent: 'flex-end' }}>
-      <Appear y={420} spring style={{ paddingTop: 24, paddingHorizontal: 20, paddingBottom: bottom + 14, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: color.red, gap: 6 }}>
+      <Appear y={420} spring style={{ paddingTop: 24, paddingHorizontal: 20, paddingBottom: bottom + 14, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: color.red, gap: 6 }}>
         <Appear scale={0.4} spring delay={180} style={{ alignSelf: 'flex-start' }}>
           <LinkMark width={58} first={color.paper} second={color.ink} />
         </Appear>
-        <Txt style={{ marginTop: 10, fontFamily: font.heavy, fontSize: 30, letterSpacing: -0.9, color: color.ink }}>{`Passed to ${name}`}</Txt>
+        <Txt style={{ marginTop: 10, fontFamily: font.black, fontSize: 32, letterSpacing: -1, color: color.ink }}>{`Passed to ${name}`}</Txt>
 
         {/* What lands on their phone: a lock-screen countdown */}
         <Appear y={20} delay={420} style={{ marginTop: 10, gap: 6 }}>
           <Mono c={color.ink} size={9}>{`ON ${name.toUpperCase()}’S LOCK SCREEN`}</Mono>
-          <View style={{ borderRadius: 22, backgroundColor: 'rgba(21,20,25,0.92)', padding: 14, gap: 10 }}>
+          <View style={{ borderRadius: 26, backgroundColor: 'rgba(21,20,25,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 14, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
                 <LinkMark width={22} first={color.paper} second={color.ink} tail={false} />

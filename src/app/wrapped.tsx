@@ -2,14 +2,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef } from 'react';
 import { ScrollView, Share, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Appear } from '@/components/Appear';
 import { Wordmark } from '@/components/Brand';
 import { Button, RoundButton } from '@/components/Buttons';
 import { IconPlay } from '@/components/Icons';
-import { MediaView } from '@/components/Media';
+import { Avatar } from '@/components/Avatar';
+import { Glass, GlassChip } from '@/components/Glass';
+import { Thumb } from '@/components/Thumb';
 import { Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
@@ -45,7 +46,7 @@ export default function Wrapped() {
     <View style={{ flex: 1, backgroundColor: color.ink }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}>
         <View style={{ height: 330 + insets.top, overflow: 'hidden' }}>
-          <MediaView media={last.media} still={0.6} />
+          <Thumb link={last} still={0.6} style={{ position: 'absolute', inset: 0 }} />
           <LinearGradient
             colors={['rgba(21,20,25,0.55)', color.ink]}
             locations={[0, 0.92]}
@@ -62,7 +63,9 @@ export default function Wrapped() {
               justifyContent: 'space-between',
             }}>
             <RoundButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-            <Mono c={color.ash}>{`FINISHED · ${timecode(total)}`}</Mono>
+            <GlassChip style={{ height: 30, borderRadius: 15 }}>
+              <Mono c={color.paper}>{`FINISHED · ${timecode(total)}`}</Mono>
+            </GlassChip>
           </View>
         </View>
         <View ref={card} collapsable={false} style={{ marginTop: -170, paddingTop: 16, paddingBottom: 18, backgroundColor: color.ink }}>
@@ -72,7 +75,7 @@ export default function Wrapped() {
               <Wordmark size={18} />
               <Mono c={color.ash}>CHAIN</Mono>
             </View>
-            <Txt style={{ fontFamily: font.heavy, fontSize: 44, lineHeight: 44, letterSpacing: -1.5, textAlign: 'center' }}>
+            <Txt style={{ fontFamily: font.black, fontSize: 46, lineHeight: 46, letterSpacing: -1.6, textAlign: 'center' }}>
               {`${words.slice(0, mid).join(' ')}\n${words.slice(mid).join(' ')}`}
             </Txt>
             <Mono size={9}>{`${path.length} LINKS · ${cities.size} CITIES · ${continents.size} CONTINENTS`}</Mono>
@@ -87,7 +90,8 @@ export default function Wrapped() {
                     accessibilityRole="link"
                     hapticOn={null}
                     onPress={() => router.push({ pathname: '/profile/[id]', params: { id: l.author } })}
-                    style={{ alignItems: 'center', gap: 2 }}>
+                    style={{ alignItems: 'center', gap: 3 }}>
+                    <Avatar id={l.author} size={34} />
                     <Mono size={8} style={{ letterSpacing: 1.1 }}>{`LINK ${pad2(k + 1)}${k === 0 ? ' · STARTER' : ''}`}</Mono>
                     <Txt style={{ fontFamily: font.heavy, fontSize: 19, letterSpacing: -0.4, color: l.author === 'you' ? color.blush : color.paper }}>
                       {p.name}
@@ -101,9 +105,9 @@ export default function Wrapped() {
             })}
           </View>
 
-          <View style={{ marginTop: 26, marginHorizontal: 20, height: 16, flexDirection: 'row', gap: 3 }}>
+          <View style={{ marginTop: 26, marginHorizontal: 20, height: 40, flexDirection: 'row', gap: 3 }}>
             {path.map((l) => (
-              <View key={l.id} style={{ flex: l.duration, borderRadius: 3, backgroundColor: l.author === 'you' ? color.red : l.tone }} />
+              <Thumb key={l.id} link={l} style={{ flex: l.duration, borderRadius: 8, borderWidth: l.author === 'you' ? 2 : 0, borderColor: color.red }} />
             ))}
           </View>
         </View>
@@ -115,8 +119,10 @@ export default function Wrapped() {
               accessibilityRole="button"
               accessibilityLabel={s === 'Save' ? 'Save the credits to Photos' : `Export to ${s}`}
               onPress={() => (s === 'Save' ? captureToPhotos(card.current, 'Credits saved to Photos') : share(s.toLowerCase()))}
-              style={{ flex: 1, height: 44, borderRadius: 12, borderWidth: 1, borderColor: color.rule, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontFamily: font.bold, fontSize: 12 }}>{s}</Txt>
+              style={{ flex: 1 }}>
+              <Glass tone="solid" radius={20} style={{ height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt style={{ fontFamily: font.heavy, fontSize: 12 }}>{s}</Txt>
+              </Glass>
             </Press>
           ))}
         </View>
@@ -128,8 +134,8 @@ export default function Wrapped() {
             router.navigate('/');
           }}
           style={{ marginTop: 14, alignSelf: 'center', height: 40, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <IconPlay size={12} c={color.ash} />
-          <Txt style={{ fontFamily: font.semibold, fontSize: 14, color: color.ash }}>Play the whole chain</Txt>
+          <IconPlay size={12} c={color.paper} />
+          <Txt style={{ fontFamily: font.heavy, fontSize: 14 }}>Play the whole chain</Txt>
         </Press>
       </ScrollView>
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 12 }}>

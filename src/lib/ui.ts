@@ -12,6 +12,10 @@ type UI = {
   muted: boolean;
   /** Ask Watch to jump to a link (from a comment's chip). */
   jump?: { chainId: string; linkId: string; n: number };
+  /** Ask Watch to scroll to a chain (from Discover, profiles). */
+  focus?: { chainId: string; n: number };
+  /** A sheet over Watch (comments) that should keep the video playing. */
+  overlay?: boolean;
 };
 
 let ui: UI = { via: {}, following: { 'red-cup': false }, hidden: {}, muted: false };
@@ -38,6 +42,14 @@ export const uiStore = {
   },
   setMuted(muted: boolean) {
     ui = { ...ui, muted };
+    emit();
+  },
+  setOverlay(on: boolean) {
+    ui = { ...ui, overlay: on };
+    emit();
+  },
+  focusChain(chainId: string) {
+    ui = { ...ui, focus: { chainId, n: (ui.focus?.n ?? 0) + 1 } };
     emit();
   },
   jumpTo(chainId: string, linkId: string) {

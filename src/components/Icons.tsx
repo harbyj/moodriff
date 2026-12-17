@@ -193,3 +193,15 @@ export const IconTrash = ({ size = 20, c = '#fff' }: P) => (
     <Path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" />
   </Svg>
 );
+export const IconSearch = ({ size = 22, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8} strokeLinecap="round">
+    <Circle cx={11} cy={11} r={6.2} />
+    <Path d="M15.6 15.6L20 20" />
+  </Svg>
+);
+export const IconGlobe = ({ size = 14, c = '#fff' }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.9}>
+    <Circle cx={12} cy={12} r={8.5} />
+    <Path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5S14.5 17.9 12 20.5M12 3.5C9.5 6.1 8.4 8.9 8.4 12s1.1 5.9 3.6 8.5" />
+  </Svg>
+);

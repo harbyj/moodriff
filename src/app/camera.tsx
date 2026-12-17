@@ -249,7 +249,7 @@ export default function Camera() {
               accessibilityState={{ checked: ghost }}
               accessibilityLabel="Ghost of the last frame"
               onPress={() => setGhost(!ghost)}
-              style={{ height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1.5, borderColor: ghost ? color.red : color.rule, backgroundColor: 'rgba(21,20,25,0.6)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: ghost ? color.red : 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(28,27,33,0.55)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <IconGhost c={ghost ? color.paper : color.ash} />
               <Txt style={{ fontFamily: font.bold, fontSize: 12, color: ghost ? color.paper : color.ash }}>{`Ghost ${ghost ? 'on' : 'off'}`}</Txt>
             </Press>
@@ -279,7 +279,7 @@ export default function Camera() {
               <Seam />
             </>
           ) : null}
-          <View style={{ flex: 1, height: 24, borderRadius: 5, backgroundColor: color.panel, overflow: 'hidden' }}>
+          <View style={{ flex: 1, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
             <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color.red }, bar]} />
             <View style={{ position: 'absolute', left: `${(MIN / MAX) * 100}%`, top: 0, bottom: 0, width: 1, backgroundColor: color.smoke, opacity: 0.7 }} />
             <Txt style={[styles.tick, { left: `${(MIN / MAX) * 100}%`, paddingLeft: 4 }]}>2S</Txt>
@@ -290,7 +290,7 @@ export default function Camera() {
         <View style={{ flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ width: 96 }}>
             {parent ? (
-              <View style={{ width: 52, height: 52, borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: color.rule }}>
+              <View style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
                 <MediaView media={parent.media} still={0.93} grain={0} />
               </View>
             ) : null}
@@ -312,7 +312,7 @@ export default function Camera() {
                 </Press>
               </Appear>
             ) : granted ? (
-              <Press accessibilityLabel="Flip camera" onPress={() => setFacing(facing === 'back' ? 'front' : 'back')} disabled={rec} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: color.panel, alignItems: 'center', justifyContent: 'center' }}>
+              <Press accessibilityLabel="Flip camera" onPress={() => setFacing(facing === 'back' ? 'front' : 'back')} disabled={rec} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
                 <IconFlip c={color.paper} />
               </Press>
             ) : null}

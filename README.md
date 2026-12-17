@@ -17,6 +17,9 @@ To preview in a desktop browser instead: `npx expo start --web` (the camera fall
 
 ## What's in it
 
+Look: **Glass**. Footage runs edge to edge and every control floats over it on frosted glass (expo-blur): a detached tab bar (Watch, Discover, Inbox, You, plus the red join key), the action rail, the chain as a filmstrip of real poster frames with Catch at the end, half-sheet comments, profiles with a blurred hero from the person's own footage. Shared pieces live in `src/components/Glass.tsx`, `Filmstrip.tsx`, `Thumb.tsx`.
+
+
 - **First open**: a chain is already playing, no account needed, one-time "This is a chain" card.
 - **Watch**: vertical feed of chains. Each chain plays as one continuous film; the edit timeline under it shows The Cut on V1, chain-link seams, other takes on V2, a live playhead and the open slot. Tap a clip to jump, tap the video to pause.
 - **Other takes**: pick The Cut or another take at the point where the chain split.
@@ -28,6 +31,7 @@ To preview in a desktop browser instead: `npx expo start --web` (the camera fall
 - **Daily collection**: grid and montage; add your own photo from the camera or library.
 - **Swipe sideways** on the video for the next or previous link. **Double tap** to riff (the chain's reaction).
 - **Save** sheet: the full clip as an MP4 with the moodriff mark and credit, the whole chain cut together with end credits, a still frame, share the video file, copy link.
+- **Discover**: today's prompt, chains with an open slot (filter by mood), people around the world with their local time.
 - **Comments** (the audience): threaded replies, likes, emoji reactions, pin (starter only), Top/New, filter by link, tag a link so people can jump to it, @mentions, delete, report. Long-press a comment for the menu.
 - **Crew chat** (only the people who made links) lives in the "…" menu and the inbox. The "…" menu also has mute, not interested and report.
 

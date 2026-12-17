@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Appear } from '@/components/Appear';
 import { Button, RoundButton } from '@/components/Buttons';
+import { GlassChip, Segmented } from '@/components/Glass';
 import { IconPlus } from '@/components/Icons';
 import { PhotoTile } from '@/components/PhotoTile';
 import { Press } from '@/components/Press';
@@ -47,22 +48,31 @@ export default function Daily() {
   return (
     <View style={{ flex: 1, backgroundColor: color.ink }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 4, paddingHorizontal: 20, paddingBottom: 120 }}>
-        <View style={{ marginLeft: -8, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ marginLeft: -4, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <RoundButton onPress={() => router.back()} />
-          <Mono c={color.ash}>{`DAILY · ${day}`}</Mono>
+          <GlassChip style={{ height: 30, borderRadius: 15 }}>
+            <Mono c={color.paper}>{`DAILY · ${day}`}</Mono>
+          </GlassChip>
         </View>
-        <Mono c={color.blush} style={{ marginTop: 14 }}>TODAY'S COLLECTION</Mono>
-        <Txt style={{ marginTop: 6, fontFamily: font.heavy, fontSize: 32, lineHeight: 34, letterSpacing: -1 }}>{collection.prompt}</Txt>
+        <GlassChip style={{ marginTop: 14, alignSelf: 'flex-start' }}>
+          <Mono c={color.paper} size={8}>TODAY’S COLLECTION · EVERYONE, ONE PROMPT</Mono>
+        </GlassChip>
+        <Txt style={{ marginTop: 6, fontFamily: font.black, fontSize: 34, lineHeight: 36, letterSpacing: -1.1 }}>{collection.prompt}</Txt>
         <Mono size={9} style={{ marginTop: 8 }}>
           {`${collection.total.toLocaleString('en-US')} PHOTOS · ${collection.cities} CITIES · CLOSES IN ${pad2(Math.floor(left / 3600))}:${pad2(Math.floor((left % 3600) / 60))}:${pad2(left % 60)}`}
         </Mono>
 
-        <View style={{ marginTop: 18, height: 40, padding: 3, borderRadius: 12, backgroundColor: color.panel, flexDirection: 'row', gap: 3 }}>
-          {(['grid', 'montage'] as const).map((k) => (
-            <Press key={k} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} onPress={() => setTab(k)} style={{ flex: 1, borderRadius: 9, backgroundColor: tab === k ? color.paper : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontFamily: font.bold, fontSize: 13, color: tab === k ? color.ink : color.ash }}>{k === 'grid' ? 'Grid' : 'Montage'}</Txt>
-            </Press>
-          ))}
+        <View style={{ marginTop: 18 }}>
+          <Segmented
+            stretch
+            tone="solid"
+            items={[
+              { key: 'grid', label: 'Grid' },
+              { key: 'montage', label: 'Montage' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
         </View>
 
         {tab === 'grid' ? (
@@ -107,13 +117,13 @@ function Montage() {
   const z = useAnimatedStyle(() => ({ transform: [{ scale: zoom.value }] }));
   const p = photos[i];
   return (
-    <Appear duration={180} style={{ marginTop: 12, height: 440, borderRadius: 14, overflow: 'hidden', backgroundColor: '#2B2630' }}>
+    <Appear duration={180} style={{ marginTop: 12, height: 460, borderRadius: 30, overflow: 'hidden', backgroundColor: '#2B2630' }}>
       <Animated.View key={p.id} style={[StyleSheet.absoluteFill, z]}>
         <PhotoTile photo={p} variant={i} />
       </Animated.View>
       <LinearGradient colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.95)']} locations={[0, 0.8]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 160 }} />
       <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, gap: 8 }}>
-        <Txt style={{ fontFamily: font.heavy, fontSize: 28, letterSpacing: -0.8 }}>{p.author === 'you' ? 'You' : p.city}</Txt>
+        <Txt style={{ fontFamily: font.black, fontSize: 30, letterSpacing: -0.9 }}>{p.author === 'you' ? 'You' : p.city}</Txt>
         <Mono c={color.ash} size={9}>{`${p.caption} · MONTAGE · UPDATES HOURLY`}</Mono>
         <View style={{ height: 14, flexDirection: 'row', gap: 2 }}>
           {photos.map((q, k) => (
@@ -126,6 +136,6 @@ function Montage() {
 }
 
 const styles = StyleSheet.create({
-  tile: { width: '31.9%', aspectRatio: 3 / 4, borderRadius: 8 },
-  city: { position: 'absolute', left: 6, bottom: 5, fontFamily: font.mono, fontSize: 8, letterSpacing: 0.6, color: color.paper },
+  tile: { width: '31.9%', aspectRatio: 3 / 4, borderRadius: 18 },
+  city: { position: 'absolute', left: 8, bottom: 7, fontFamily: font.mono, fontSize: 8, letterSpacing: 0.6, color: color.paper },
 });

@@ -57,10 +57,9 @@ export default function RootLayout() {
               <Stack.Screen name="start" options={{ presentation: 'modal' }} />
               <Stack.Screen name="daily" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="wrapped" options={{ animation: 'fade' }} />
-              <Stack.Screen name="inbox" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="chat/[id]" options={{ animation: 'slide_from_right' }} />
               <Stack.Screen name="profile/[id]" options={{ animation: 'slide_from_right' }} />
-              <Stack.Screen name="comments" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="comments" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: 'transparent' } }} />
             </Stack>
             <Toast />
           </ThemeProvider>

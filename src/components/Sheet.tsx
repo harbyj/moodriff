@@ -38,9 +38,11 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
           right: 0,
           bottom: 0,
           paddingBottom: insets.bottom + 12,
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-          backgroundColor: color.panel,
+          borderTopLeftRadius: 34,
+          borderTopRightRadius: 34,
+          backgroundColor: 'rgba(30,29,35,0.97)',
+          borderTopWidth: 1,
+          borderColor: 'rgba(255,255,255,0.12)',
           transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }],
         }}>
         <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
@@ -87,7 +89,7 @@ export function SheetRow({
       }}
       hapticOn={null}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 10, opacity: disabled ? 0.45 : 1 }}>
-      <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
       <View style={{ flex: 1, gap: 3 }}>
         <Txt style={{ fontFamily: font.bold, fontSize: 16, color: danger ? color.blush : color.paper }}>{label}</Txt>
         {detail ? <Txt style={{ fontFamily: font.regular, fontSize: 13, lineHeight: 17, color: color.smoke }}>{detail}</Txt> : null}

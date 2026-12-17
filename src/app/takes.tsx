@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Radio, RoundButton } from '@/components/Buttons';
 import { IconPlay } from '@/components/Icons';
-import { MediaView } from '@/components/Media';
+import { GlassChip } from '@/components/Glass';
+import { Thumb } from '@/components/Thumb';
 import { Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
@@ -45,16 +46,18 @@ export default function Takes() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.ink }}>
-      <View style={{ height: 270 + insets.top, overflow: 'hidden' }}>
-        <MediaView media={pivot.media} still={0.9} />
+      <View style={{ height: 300 + insets.top, overflow: 'hidden' }}>
+        <Thumb link={pivot} still={0.9} style={{ position: 'absolute', inset: 0 }} />
         <LinearGradient colors={['rgba(21,20,25,0)', color.ink]} locations={[0, 0.96]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 150 }} />
         <View style={{ position: 'absolute', top: insets.top + 6, left: 12, right: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <RoundButton onPress={() => router.back()} />
-          <Mono c={color.ash}>{`PAUSED · ${timecode(base.slice(0, at + 1).reduce((a, l) => a + l.duration, 0))}`}</Mono>
+          <GlassChip style={{ height: 30, borderRadius: 15 }}>
+            <Mono c={color.paper}>{`PAUSED · ${timecode(base.slice(0, at + 1).reduce((a, l) => a + l.duration, 0))}`}</Mono>
+          </GlassChip>
         </View>
       </View>
       <ScrollView style={{ marginTop: -34 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 130 + insets.bottom, gap: 10 }}>
-        <Txt style={{ fontFamily: font.heavy, fontSize: 32, lineHeight: 34, letterSpacing: -1.1 }}>
+        <Txt style={{ fontFamily: font.black, fontSize: 32, lineHeight: 34, letterSpacing: -1.1 }}>
           {`${ordered.length === 2 ? 'Two' : ordered.length} ways it went after ${PEOPLE[pivot.author].name}`}
         </Txt>
         <Txt v="body">{`${starter.name} started this chain, so ${starter.name} picks The Cut. Every other take stays one tap away.`}</Txt>
@@ -66,7 +69,7 @@ export default function Takes() {
         {/* Mini two-track timeline */}
         <View style={{ marginTop: 18, height: 26, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           {base.slice(0, at + 1).map((l) => (
-            <View key={l.id} style={{ width: 40, height: 20, borderRadius: 4, backgroundColor: l.author === 'you' ? color.red : l.tone }} />
+            <Thumb key={l.id} link={l} style={{ width: 22, height: 26, borderRadius: 6 }} />
           ))}
           <View style={{ flex: 1, height: 26 }}>
             {ordered.slice(0, 2).map((o, k) => {
@@ -75,7 +78,7 @@ export default function Takes() {
               return (
                 <Animated.View
                   key={o.id}
-                  style={{ position: 'absolute', left: 0, top: k * 14, height: 12, width: `${w}%`, borderRadius: 3, backgroundColor: pick === o.id ? color.paper : '#3A3940' }}
+                  style={{ position: 'absolute', left: 0, top: k * 14, height: 12, width: `${w}%`, borderRadius: 3, backgroundColor: pick === o.id ? color.paper : 'rgba(255,255,255,0.12)' }}
                 />
               );
             })}
@@ -103,13 +106,11 @@ function TakeCard({ chainId, link, cut, on, onPress, starter }: { chainId: strin
       accessibilityState={{ checked: on }}
       onPress={onPress}
       scaleTo={0.98}
-      style={{ padding: 10, borderRadius: 12, backgroundColor: color.panel, borderWidth: on ? 2 : 1, borderColor: on ? color.paper : color.rule, flexDirection: 'row', gap: 14 }}>
-      <View style={{ width: 88, height: 112, borderRadius: 8, overflow: 'hidden' }}>
-        <MediaView media={link.media} still={0.45} grain={0.1} />
-      </View>
+      style={{ padding: 10, borderRadius: 26, backgroundColor: on ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.05)', borderWidth: on ? 2 : 1, borderColor: on ? color.paper : 'rgba(255,255,255,0.08)', flexDirection: 'row', gap: 14 }}>
+      <Thumb link={link} still={0.45} style={{ width: 92, height: 120, borderRadius: 18 }} />
       <View style={{ flex: 1, gap: 6, paddingTop: 2 }}>
         <Mono c={cut ? color.blush : color.ash} size={9}>{cut ? 'V1 · THE CUT' : 'V2 · OTHER TAKE'}</Mono>
-        <Txt style={{ fontFamily: font.heavy, fontSize: 26, lineHeight: 28, letterSpacing: -0.8 }}>{p.name}</Txt>
+        <Txt style={{ fontFamily: font.black, fontSize: 26, lineHeight: 28, letterSpacing: -0.8 }}>{p.name}</Txt>
         <Mono c={color.ash}>{`${p.city} · ${link.duration.toFixed(1)}S`}</Mono>
         <Txt style={{ marginTop: 'auto', fontFamily: font.regular, fontSize: 12, color: color.ash }}>
           {cut ? `Picked by ${starter} · ${linksAfter ? `${linksAfter} links after` : 'next link open'}` : `${linksAfter} link${linksAfter === 1 ? '' : 's'} after${open ? ' · still open' : ''}`}

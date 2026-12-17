@@ -1,13 +1,15 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView, TextInput, type TextInputInstance, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BlurView } from 'expo-blur';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, type TextInputInstance, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Appear } from '@/components/Appear';
 import { Avatar } from '@/components/Avatar';
 import { Seam } from '@/components/Brand';
-import { RoundButton } from '@/components/Buttons';
+import { Glass } from '@/components/Glass';
+import { Thumb } from '@/components/Thumb';
 import { IconClose, IconFlag, IconHeart, IconLinkCopy, IconPin, IconPlay, IconSend, IconTrash } from '@/components/Icons';
 import { MediaView } from '@/components/Media';
 import { haptic, Press } from '@/components/Press';
@@ -48,6 +50,12 @@ export default function Comments() {
   const [menu, setMenu] = useState<Comment | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const input = useRef<TextInputInstance>(null);
+  const { height } = useWindowDimensions();
+  // The clip keeps playing above the sheet.
+  useEffect(() => {
+    uiStore.setOverlay(true);
+    return () => uiStore.setOverlay(false);
+  }, []);
 
   const all = useMemo(() => snap.comments.filter((c) => c.chainId === chainId), [snap.comments, chainId]);
   const tops = useMemo(() => {
@@ -87,25 +95,31 @@ export default function Comments() {
   const aboutLink = about ? chain.links.find((l) => l.id === about) : undefined;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: color.ink }}>
-      <View style={{ paddingTop: Platform.OS === 'ios' ? 14 : insets.top + 8, paddingHorizontal: 16, paddingBottom: 10, gap: 12, borderBottomWidth: 1, borderBottomColor: color.hairline }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: 'transparent' }}>
+      <Pressable accessibilityLabel="Close comments" onPress={() => router.back()} style={{ height: Math.round(height * 0.27) }} />
+      <View style={{ flex: 1, isolation: 'isolate', borderTopLeftRadius: 34, borderTopRightRadius: 34, overflow: 'hidden', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+      <BlurView intensity={50} tint="dark" style={[StyleSheet.absoluteFill, { zIndex: -1 }]} />
+      <View style={[StyleSheet.absoluteFill, { zIndex: -1, backgroundColor: 'rgba(21,20,25,0.84)' }]} />
+      <View style={{ alignItems: 'center', paddingTop: 8 }}>
+        <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.28)' }} />
+      </View>
+      <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <View style={{ flex: 1, gap: 3 }}>
-            <Txt style={{ fontFamily: font.black, fontSize: 24, letterSpacing: -0.6 }}>Comments</Txt>
-            <Mono size={9}>{`${all.length} ON ${chain.title.toUpperCase()}`}</Mono>
+            <Txt style={{ fontFamily: font.black, fontSize: 22, letterSpacing: -0.5 }}>{`${all.length} comments`}</Txt>
+            <Mono size={8}>{chain.title.toUpperCase()}</Mono>
           </View>
-          <View style={{ flexDirection: 'row', backgroundColor: color.panel, borderRadius: 16, padding: 3 }}>
+          <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 17, padding: 3 }}>
             {(['top', 'new'] as const).map((k) => (
               <Press key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => setSort(k)} style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: sort === k ? color.paper : 'transparent' }}>
                 <Txt style={{ fontFamily: font.bold, fontSize: 12, color: sort === k ? color.ink : color.ash }}>{k === 'top' ? 'Top' : 'New'}</Txt>
               </Press>
             ))}
           </View>
-          <RoundButton kind="close" onPress={() => router.back()} />
         </View>
         {/* Filter by link: the chain itself is the index. */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingRight: 8 }}>
-          <Press accessibilityRole="button" accessibilityState={{ selected: !only }} onPress={() => setOnly(null)} style={{ height: 40, paddingHorizontal: 12, borderRadius: 10, justifyContent: 'center', backgroundColor: !only ? color.paper : color.panel, marginRight: 8 }}>
+          <Press accessibilityRole="button" accessibilityState={{ selected: !only }} onPress={() => setOnly(null)} style={{ height: 42, paddingHorizontal: 13, borderRadius: 12, justifyContent: 'center', backgroundColor: !only ? color.paper : 'rgba(255,255,255,0.08)', marginRight: 8 }}>
             <Txt style={{ fontFamily: font.bold, fontSize: 12, color: !only ? color.ink : color.ash }}>All</Txt>
           </Press>
           {path.map((l, k) => {
@@ -119,8 +133,8 @@ export default function Comments() {
                   accessibilityLabel={`Comments on link ${k + 1}, ${PEOPLE[l.author]?.name}`}
                   accessibilityState={{ selected: on }}
                   onPress={() => setOnly(on ? null : l.id)}
-                  style={{ width: 34, height: 40, borderRadius: 7, overflow: 'hidden', borderWidth: on ? 2 : 0, borderColor: color.paper }}>
-                  <MediaView media={l.media} still={0.5} grain={0} playing={false} />
+                  style={{ width: 34, height: 42, borderRadius: 10, overflow: 'hidden', borderWidth: on ? 2 : 0, borderColor: color.paper }}>
+                  <Thumb link={l} style={{ position: 'absolute', inset: 0 }} />
                   {n ? (
                     <View style={{ position: 'absolute', right: 2, bottom: 2, minWidth: 14, height: 14, borderRadius: 7, paddingHorizontal: 3, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' }}>
                       <Mono size={8} c={color.paper} style={{ letterSpacing: 0 }}>{String(n)}</Mono>
@@ -164,7 +178,7 @@ export default function Comments() {
         }}
       />
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: insets.bottom + 10, borderTopWidth: 1, borderTopColor: color.hairline, gap: 8, backgroundColor: color.ink }}>
+      <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8 }}>
         {replyTo ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Mono size={9} c={color.ash} style={{ flex: 1 }}>{`REPLYING TO ${PEOPLE[replyTo.author]?.name.toUpperCase()}`}</Mono>
@@ -195,8 +209,8 @@ export default function Comments() {
             ))}
           </View>
         )}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-          <Avatar id="you" size={36} />
+        <Glass radius={28} tone="solid" style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, padding: 6 }}>
+          <Avatar id="you" size={42} />
           <TextInput
             ref={input}
             value={text}
@@ -206,17 +220,18 @@ export default function Comments() {
             selectionColor={color.red}
             multiline
             maxLength={300}
-            style={{ flex: 1, maxHeight: 110, minHeight: 40, borderRadius: 20, backgroundColor: color.panel, color: color.paper, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontFamily: font.semibold, fontSize: 15 }}
+            style={{ flex: 1, maxHeight: 110, minHeight: 42, color: color.paper, paddingHorizontal: 2, paddingTop: 11, paddingBottom: 11, fontFamily: font.semibold, fontSize: 15 }}
           />
           <Press
             accessibilityRole="button"
             accessibilityLabel="Post"
             disabled={!text.trim()}
             onPress={send}
-            style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: text.trim() ? color.paper : color.panel, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: text.trim() ? color.paper : 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
             <IconSend c={text.trim() ? color.ink : color.smoke} />
           </Press>
-        </View>
+        </Glass>
+      </View>
       </View>
 
       <CommentMenu c={menu} chain={chain} onClose={() => setMenu(null)} />

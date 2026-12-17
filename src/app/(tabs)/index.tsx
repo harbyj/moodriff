@@ -6,9 +6,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Appear } from '@/components/Appear';
+import { Avatar } from '@/components/Avatar';
+import { Filmstrip } from '@/components/Filmstrip';
+import { Glass, GlassChip, Segmented } from '@/components/Glass';
 import { LinkMark, Wordmark } from '@/components/Brand';
-import { Button } from '@/components/Buttons';
-import { IconBell, IconBookmark, IconChat, IconComment, IconDownload, IconMore, IconPause, IconShare } from '@/components/Icons';
+import { IconBookmark, IconComment, IconDownload, IconMore, IconPause, IconShare } from '@/components/Icons';
 import { MoreSheet } from '@/components/MoreSheet';
 import { RiffBurst } from '@/components/RiffBurst';
 import { SaveSheet } from '@/components/SaveSheet';
@@ -16,17 +18,17 @@ import { ClipStage } from '@/components/ClipStage';
 import { EditBay } from '@/components/EditBay';
 import { useNavHeight } from '@/components/NavBar';
 import { haptic, Press } from '@/components/Press';
-import { type Fork, Timeline } from '@/components/Timeline';
+import type { Fork } from '@/components/Timeline';
 import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
 import { forksOf, isFinished, pad2, pathOf, useRepo, useSnapshot } from '@/data/store';
 import type { Chain } from '@/data/types';
+import { localTime } from '@/lib/cities';
 import { captureToPhotos } from '@/lib/save';
 import { toast, uiStore, useUI } from '@/lib/ui';
 import { useChainClock } from '@/lib/useChainClock';
 import { color, font } from '@/theme/tokens';
 
-const SECTION_H = 176;
 
 export default function Watch() {
   const snap = useSnapshot();
@@ -58,13 +60,27 @@ export default function Watch() {
     return list;
   }, [snap.chains, feed, ui.hidden]);
 
+  const list = useRef<FlatList<Chain>>(null);
+  const focusN = useRef(0);
+  useEffect(() => {
+    const f = ui.focus;
+    if (!f || f.n === focusN.current) return;
+    focusN.current = f.n;
+    const i = chains.findIndex((c) => c.id === f.chainId);
+    if (i >= 0) {
+      list.current?.scrollToIndex({ index: i, animated: false });
+      setActive(i);
+    }
+  }, [ui.focus, chains]);
+
   if (!snap.me.onboarded) return <Redirect href="/first-open" />;
   if (landscape && chains[active]) return <EditBay chain={chains[active]} />;
 
-  const pageH = height - navH;
+  const pageH = height;
   return (
     <View style={{ flex: 1, backgroundColor: color.ink }}>
       <FlatList
+        ref={list}
         data={chains}
         keyExtractor={(c) => c.id}
         pagingEnabled
@@ -73,7 +89,7 @@ export default function Watch() {
         getItemLayout={(_, i) => ({ length: pageH, offset: pageH * i, index: i })}
         onMomentumScrollEnd={(e) => setActive(Math.round(e.nativeEvent.contentOffset.y / pageH))}
         renderItem={({ item, index }) => (
-          <ChainPage chain={item} height={pageH} active={focused && index === active} feed={feed} setFeed={setFeed} />
+          <ChainPage chain={item} height={pageH} active={(focused || !!ui.overlay) && index === active} feed={feed} setFeed={setFeed} />
         )}
       />
     </View>
@@ -103,7 +119,6 @@ function ChainPage({
   const player = useChainClock(path, { active, onEnd: () => (finished ? router.push({ pathname: '/wrapped', params: { id: chain.id } }) : player.restart()) });
   const cur = player.current;
   const person = cur ? PEOPLE[cur.author] : undefined;
-  const videoH = height - SECTION_H;
   const following = !!ui.following[chain.id];
   const onCut = !ui.via[chain.id];
   const unread = snap.activity.some((a) => a.unread);
@@ -202,9 +217,13 @@ function ChainPage({
     router.push({ pathname: '/camera', params: { chainId: chain.id, parentId: path[path.length - 1]?.id ?? 'none' } });
   const openFork = (f: Fork) => router.push({ pathname: '/takes', params: { chainId: chain.id, after: String(f.afterIndex) } });
 
+  const navH = useNavHeight();
+  const stripBottom = navH + 10;
+  const follows = person && person.id !== 'you' ? !!snap.follows[person.id] : true;
+
   return (
     <View style={{ height, backgroundColor: color.ink }}>
-      <View {...pan.panHandlers} style={{ height: videoH, overflow: 'hidden', backgroundColor: '#2B2630' }}>
+      <View {...pan.panHandlers} style={{ height, overflow: 'hidden', backgroundColor: '#2B2630' }}>
         <View ref={frame} collapsable={false} style={StyleSheet.absoluteFill}>
           {cur ? <ClipStage link={cur} index={player.index} progress={player.local} playing={active && player.playing} /> : null}
           {capturing && person ? (
@@ -225,57 +244,44 @@ function ChainPage({
         {bursts.map((b) => (
           <RiffBurst key={b.id} x={b.x} y={b.y} onDone={() => dropBurst(b.id)} />
         ))}
-        <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0.8)', 'rgba(21,20,25,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 120 + insets.top }} />
-        <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0)', color.ink]} locations={[0, 0.94]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 280 }} />
+        <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0.55)', 'rgba(21,20,25,0)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 90 + insets.top }} />
+        <LinearGradient pointerEvents="none" colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.78)']} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 420 }} />
 
         {!player.playing ? (
           <Appear duration={120} scale={0.85} pointerEvents="none" style={styles.pause}>
-            <IconPause size={22} c={color.ink} />
+            <Glass radius={34} tone="light" style={{ width: 68, height: 68, alignItems: 'center', justifyContent: 'center' }}>
+              <IconPause size={22} c={color.paper} />
+            </Glass>
           </Appear>
         ) : null}
 
-        <View style={{ position: 'absolute', top: insets.top + 4, left: 20, right: 8, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Wordmark size={24} />
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {(['for', 'friends'] as const).map((k) => (
-              <Press key={k} accessibilityRole="button" accessibilityState={{ selected: feed === k }} onPress={() => setFeed(k)} style={{ height: 44, paddingHorizontal: 8, justifyContent: 'center' }}>
-                <Txt style={{ fontFamily: font.bold, fontSize: 13, color: feed === k ? color.paper : color.smoke }}>{k === 'for' ? 'For you' : 'Friends'}</Txt>
-              </Press>
-            ))}
-            <Press accessibilityLabel={chatUnread ? 'Chats, new messages' : 'Chats'} onPress={() => router.push('/inbox')} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <IconChat size={21} c={color.paper} />
-              {chatUnread ? <View style={{ position: 'absolute', top: 10, right: 6, width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} /> : null}
-            </Press>
-            <Press accessibilityLabel={unread ? 'Activity, new' : 'Activity'} onPress={() => router.navigate('/you')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <IconBell c={color.paper} />
-              {unread ? <View style={{ position: 'absolute', top: 11, right: 11, width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} /> : null}
-            </Press>
-          </View>
+        <View style={{ position: 'absolute', top: insets.top + 6, left: 16, right: 16, height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Glass radius={22} style={{ height: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
+            <Wordmark size={21} />
+          </Glass>
+          <Segmented
+            items={[
+              { key: 'for', label: 'For you' },
+              { key: 'friends', label: 'Friends' },
+            ]}
+            value={feed}
+            onChange={setFeed}
+          />
         </View>
 
-        <View style={{ position: 'absolute', right: 12, bottom: 20, gap: 8, alignItems: 'center' }}>
-          <Press accessibilityRole="button" accessibilityState={{ selected: following }} accessibilityLabel="Follow this chain" onPress={() => uiStore.toggleFollow(chain.id)} style={styles.rail}>
-            <IconBookmark c={following ? color.red : color.paper} fill={following ? color.red : 'none'} />
-            <Txt style={[styles.railLabel, { color: following ? color.red : color.paper }]}>{following ? 'Following' : 'Follow'}</Txt>
-          </Press>
-          <Press accessibilityRole="button" accessibilityState={{ selected: riffs.mine }} accessibilityLabel={`Riff, ${riffs.count}`} hapticOn={null} onPress={() => riff(width / 2, videoH * 0.42)} style={styles.rail}>
-            <View style={{ height: 22, justifyContent: 'center' }}>
-              <LinkMark width={30} first={riffs.mine ? color.paper : color.paper} second={riffs.mine ? color.red : color.smoke} tail={false} />
+        <Glass radius={32} style={{ position: 'absolute', right: 14, bottom: stripBottom + 88 + 24, width: 62, paddingVertical: 14, alignItems: 'center', gap: 14 }}>
+          <Press accessibilityRole="button" accessibilityState={{ selected: riffs.mine }} accessibilityLabel={`Riff, ${riffs.count}`} hapticOn={null} onPress={() => riff(width / 2, height * 0.4)} style={styles.rail}>
+            <View style={{ height: 24, justifyContent: 'center' }}>
+              <LinkMark width={30} first={color.paper} second={riffs.mine ? color.red : 'rgba(247,247,248,0.55)'} tail={false} />
             </View>
-            <Txt style={[styles.railLabel, riffs.mine && { color: color.red }]}>{compact(riffs.count)}</Txt>
+            <Txt style={[styles.railLabel, riffs.mine && { color: color.blush }]}>{compact(riffs.count)}</Txt>
           </Press>
-          <Press
-            accessibilityRole="button"
-            accessibilityLabel={`Comments, ${comments}`}
-            onPress={() => {
-              router.push({ pathname: '/comments', params: { chainId: chain.id, linkId: cur?.id ?? '' } });
-            }}
-            style={styles.rail}>
-            <IconComment c={color.paper} />
-            <Txt style={styles.railLabel}>{comments ? compact(comments) : 'Comment'}</Txt>
+          <Press accessibilityRole="button" accessibilityLabel={`Comments, ${comments}`} onPress={() => router.push({ pathname: '/comments', params: { chainId: chain.id, linkId: cur?.id ?? '' } })} style={styles.rail}>
+            <IconComment c={color.paper} size={24} />
+            <Txt style={styles.railLabel}>{comments ? compact(comments) : 'Say'}</Txt>
           </Press>
           <Press accessibilityRole="button" accessibilityLabel="Save or download" onPress={() => setSheet('save')} style={styles.rail}>
-            <IconDownload c={color.paper} />
+            <IconDownload c={color.paper} size={24} />
             <Txt style={styles.railLabel}>Save</Txt>
           </Press>
           <Press
@@ -283,55 +289,74 @@ function ChainPage({
             accessibilityLabel="Share this chain"
             onPress={() => Share.share({ message: `“${chain.title}” on moodriff. Watch it, then catch the next link: https://moodriff.app/c/${chain.id}` })}
             style={styles.rail}>
-            <IconShare c={color.paper} />
+            <IconShare c={color.paper} size={24} />
             <Txt style={styles.railLabel}>Share</Txt>
           </Press>
-          <Press accessibilityRole="button" accessibilityLabel="More" onPress={() => setSheet('more')} style={[styles.rail, { height: 36 }]}>
+          <Press accessibilityRole="button" accessibilityLabel="More" onPress={() => setSheet('more')} style={{ height: 22, justifyContent: 'center' }}>
             <IconMore c={color.paper} />
           </Press>
-        </View>
+        </Glass>
 
-        <View style={{ position: 'absolute', left: 20, right: 80, bottom: 22, gap: 8, alignItems: 'flex-start' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Mono c={color.blush}>{chain.title}</Mono>
-            <View style={{ height: 20, paddingHorizontal: 8, borderRadius: 10, backgroundColor: 'rgba(247,247,248,0.14)', justifyContent: 'center' }}>
-              <Txt style={{ fontFamily: font.semibold, fontSize: 11 }}>{chain.mood}</Txt>
-            </View>
-            {!onCut ? <Mono c={color.ash} size={9}>· OTHER TAKE</Mono> : null}
-          </View>
+        <View style={{ position: 'absolute', left: 16, right: 92, bottom: stripBottom + 88 + 18, gap: 10, alignItems: 'flex-start' }}>
           {person ? (
-            <Appear key={cur!.id} y={18} spring style={{ gap: 8 }}>
-              <Press accessibilityRole="link" accessibilityLabel={`${person.name}'s profile`} hapticOn={null} scaleTo={0.98} onPress={() => router.push({ pathname: '/profile/[id]', params: { id: person.id } })} style={{ gap: 8 }}>
-              <Txt v="display" style={{ lineHeight: 58 }}>{person.name}</Txt>
-              <Mono c={color.ash}>{`LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)} · ${person.city}`}</Mono>
-              </Press>
+            <Appear key={cur!.id} y={14} spring>
+              <Glass radius={24} style={{ height: 48, flexDirection: 'row', alignItems: 'center', paddingLeft: 5, paddingRight: 6, gap: 10 }}>
+                <Press accessibilityRole="link" accessibilityLabel={`${person.name}'s profile`} hapticOn={null} scaleTo={0.98} onPress={() => router.push({ pathname: '/profile/[id]', params: { id: person.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Avatar id={person.id} size={38} />
+                  <View>
+                    <Txt style={{ fontFamily: font.black, fontSize: 16, lineHeight: 19 }}>{person.name}</Txt>
+                    <Mono size={8} c="rgba(247,247,248,0.75)">{`${person.city} · ${localTime(person.city, Date.now())}`}</Mono>
+                  </View>
+                </Press>
+                {!follows ? (
+                  <Press accessibilityRole="button" onPress={() => repo.toggleFollowPerson(person.id)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: color.paper, justifyContent: 'center', marginLeft: 4 }}>
+                    <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: color.ink }}>Follow</Txt>
+                  </Press>
+                ) : (
+                  <View style={{ width: 6 }} />
+                )}
+              </Glass>
             </Appear>
           ) : null}
+          <Txt numberOfLines={2} style={{ fontFamily: font.black, fontSize: 30, lineHeight: 32, letterSpacing: -0.9, textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 18 }}>{chain.title}</Txt>
+          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+            <GlassChip>
+              <Txt style={{ fontFamily: font.heavy, fontSize: 11 }}>{chain.mood}</Txt>
+            </GlassChip>
+            <GlassChip>
+              <Mono size={9} c={color.paper}>{`LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)}`}</Mono>
+            </GlassChip>
+            {!onCut ? (
+              <GlassChip>
+                <Mono size={9} c={color.paper}>OTHER TAKE</Mono>
+              </GlassChip>
+            ) : null}
+            {following ? (
+              <GlassChip>
+                <IconBookmark size={12} c={color.paper} fill={color.paper} />
+                <Mono size={9} c={color.paper}>FOLLOWING</Mono>
+              </GlassChip>
+            ) : null}
+          </View>
         </View>
-      </View>
 
-      <View style={{ height: SECTION_H, paddingTop: 4 }}>
-        <Timeline
-          chain={chain}
-          path={path}
-          forks={forks}
-          clock={player.clock}
-          starts={player.starts}
-          index={player.index}
-          onSeek={player.seek}
-          onCatch={catchIt}
-          onFork={openFork}
-        />
-        <View style={{ position: 'absolute', left: 20, right: 20, bottom: 8 }}>
-          {finished ? (
-            <Button tone="paper" height={50} label="See the end credits" onPress={() => router.push({ pathname: '/wrapped', params: { id: chain.id } })} />
-          ) : (
-            <Button chain height={50} label={`Catch link ${pad2(path.length + 1)}`} onPress={catchIt} />
-          )}
+        <View style={{ position: 'absolute', left: 12, right: 12, bottom: stripBottom }}>
+          <Filmstrip
+            chain={chain}
+            path={path}
+            forks={forks}
+            index={player.index}
+            local={player.local}
+            finished={finished}
+            onSeek={player.seek}
+            onCatch={catchIt}
+            onFork={openFork}
+            onCredits={() => router.push({ pathname: '/wrapped', params: { id: chain.id } })}
+          />
         </View>
       </View>
       <SaveSheet visible={sheet === 'save'} onClose={() => setSheet(null)} chain={chain} path={path} index={player.index} onFrame={saveFrame} />
-      <MoreSheet visible={sheet === 'more'} onClose={() => setSheet(null)} chain={chain} chat={chat} />
+      <MoreSheet visible={sheet === 'more'} onClose={() => setSheet(null)} chain={chain} chat={chat} following={following} />
     </View>
   );
 }
@@ -339,19 +364,13 @@ function ChainPage({
 const compact = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n >= 1000 ? `${(n / 1000).toFixed(1)}K` : String(n));
 
 const styles = StyleSheet.create({
-  rail: { width: 52, height: 50, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  railLabel: { fontFamily: font.bold, fontSize: 10, color: color.paper },
+  rail: { width: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  railLabel: { fontFamily: font.heavy, fontSize: 11, color: color.paper },
   pause: {
     position: 'absolute',
     left: '50%',
     top: '42%',
-    marginLeft: -32,
-    marginTop: -32,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: 'rgba(247,247,248,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginLeft: -34,
+    marginTop: -34,
   },
 });

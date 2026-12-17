@@ -2,15 +2,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Appear } from '@/components/Appear';
 import { LinkMark, Seam, Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
-import { IconChat, IconChevron, IconCut, IconFastForward, IconMenu, IconPhoto, IconPlay } from '@/components/Icons';
+import { IconChevron, IconCut, IconFastForward, IconMenu, IconPhoto, IconPlay } from '@/components/Icons';
+import { Glass, GlassButton, GlassChip } from '@/components/Glass';
+import { useNavHeight } from '@/components/NavBar';
 import { ProfileView } from '@/components/Profile';
-import { MediaView } from '@/components/Media';
+import { Thumb } from '@/components/Thumb';
 import { Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
@@ -24,7 +24,7 @@ export default function You() {
   const snap = useSnapshot();
   const repo = useRepo();
   const ui = useUI();
-  const insets = useSafeAreaInsets();
+  const navH = useNavHeight();
   useFocusEffect(
     useCallback(() => {
       const t = setTimeout(() => repo.markActivityRead(), 1500);
@@ -36,40 +36,29 @@ export default function You() {
   const mine = cup.links.find((l) => l.author === 'you');
   const path = mine ? pathOf(cup, mine.id) : pathOf(cup);
   const handoff = cup.handoffs.find((h) => h.to === 'you');
-  const chatUnread = snap.conversations.some((c) => c.unread > 0);
   const passedTo = ui.lastPassed?.chainId === cup.id ? PEOPLE[ui.lastPassed.to] : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: color.ink }}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 4, paddingHorizontal: 20, paddingBottom: 32 }}>
-        <View style={{ height: 44, marginRight: -12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Wordmark size={24} />
-          <View style={{ flexDirection: 'row' }}>
-            <Press
-              accessibilityLabel={chatUnread ? 'Chats, new messages' : 'Chats'}
-              onPress={() => router.push('/inbox')}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <IconChat c={color.paper} />
-              {chatUnread ? (
-                <View style={{ position: 'absolute', top: 10, right: 9, width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} />
-              ) : null}
-            </Press>
-            <Press
-              accessibilityLabel="Settings"
-              onPress={() => toast('Settings come with accounts')}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <IconMenu c={color.paper} />
-            </Press>
-          </View>
-        </View>
-        <View style={{ marginTop: 14 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: navH + 28 }}>
+        <View>
           <ProfileView
             id="you"
+            left={
+              <Glass radius={22} style={{ height: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
+                <Wordmark size={21} />
+              </Glass>
+            }
+            right={
+              <GlassButton label="Settings" onPress={() => toast('Settings come with accounts')}>
+                <IconMenu c={color.paper} />
+              </GlassButton>
+            }
             first={{
               label: 'Activity',
               node: (
                 <>
-                  <Txt style={{ marginTop: 6, fontFamily: font.heavy, fontSize: 24, letterSpacing: -0.7 }}>
+                  <Txt style={{ marginTop: 4, marginLeft: 4, fontFamily: font.black, fontSize: 24, letterSpacing: -0.7 }}>
                     {snap.story === 'waiting' && !mine ? 'Your turn' : 'While you were away'}
                   </Txt>
 
@@ -134,9 +123,7 @@ export default function You() {
                         height: 34,
                         paddingHorizontal: 12,
                         borderRadius: 17,
-                        borderWidth: 1,
-                        borderStyle: 'dashed',
-                        borderColor: color.rule,
+                        backgroundColor: 'rgba(255,255,255,0.07)',
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 8,
@@ -148,7 +135,7 @@ export default function You() {
                     </Press>
                   ) : null}
 
-                  <View style={{ marginTop: 18 }}>
+                  <Glass tone="solid" radius={24} style={{ marginTop: 18 }}>
                     {snap.activity
                       .filter((a) => a.kind !== 'caught' && !(a.kind === 'open' && !handoff))
                       .map((a, k) => (
@@ -168,7 +155,7 @@ export default function You() {
                         }}
                       />
                     )}
-                  </View>
+                  </Glass>
                 </>
               ),
             }}
@@ -205,41 +192,34 @@ function Hero({
       accessibilityLabel={`${title}. ${cta}`}
       onPress={onPress}
       scaleTo={0.985}
-      style={{ height: 380, borderRadius: 18, overflow: 'hidden', backgroundColor: '#2B2630' }}>
-      {l ? <MediaView media={l.media} still={0.5} /> : null}
+      style={{ height: 400, borderRadius: 30, overflow: 'hidden', backgroundColor: '#2B2630' }}>
+      {l ? <Thumb link={l} style={{ position: 'absolute', inset: 0 }} /> : null}
       <LinearGradient
         colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.96)']}
         locations={[0, 0.7]}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 240 }}
       />
       <View style={{ position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 }}>
-        <Mono c={color.blush} size={9}>
-          {kicker}
-        </Mono>
-        <Txt style={{ fontFamily: font.heavy, fontSize: 30, lineHeight: 32, letterSpacing: -1 }}>{title}</Txt>
-        <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', height: 26 }}>
+        <GlassChip style={{ alignSelf: 'flex-start' }}>
+          <Mono c={color.paper} size={8}>
+            {kicker}
+          </Mono>
+        </GlassChip>
+        <Txt style={{ marginTop: 2, fontFamily: font.black, fontSize: 30, lineHeight: 32, letterSpacing: -1 }}>{title}</Txt>
+        <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', height: 34 }}>
           {path.map((p, k) => (
-            <View key={p.id} style={{ flexDirection: 'row' }}>
-              {k > 0 ? <Seam /> : null}
-              <View
-                style={{
-                  width: p.author === 'you' ? 36 : 30,
-                  height: 26,
-                  borderRadius: 4,
-                  backgroundColor: p.author === 'you' ? color.red : p.tone,
-                  borderWidth: k === focus && p.author !== 'you' ? 2 : 0,
-                  borderColor: color.paper,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                {p.author === 'you' ? <Txt style={{ fontFamily: font.heavy, fontSize: 9, color: color.ink }}>You</Txt> : null}
+            <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {k > 0 ? <Seam h={14} stroke="rgba(247,247,248,0.5)" /> : null}
+              <View style={{ width: 26, height: 34, borderRadius: 8, overflow: 'hidden', borderWidth: k === focus ? 2 : 0, borderColor: color.paper }}>
+                <Thumb link={p} style={{ position: 'absolute', inset: 0 }} />
+                {p.author === 'you' ? <View style={{ position: 'absolute', right: 3, top: 3, width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} /> : null}
               </View>
             </View>
           ))}
           {path.length < chain.length ? (
             <>
-              <Seam />
-              <View style={{ width: 34, height: 26, borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.red }} />
+              <Seam h={14} stroke="rgba(247,247,248,0.5)" />
+              <View style={{ width: 26, height: 34, borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.red }} />
             </>
           ) : null}
         </View>
@@ -271,8 +251,8 @@ function Row({ a }: { a: Activity }) {
       accessibilityRole="button"
       onPress={go}
       scaleTo={0.985}
-      style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.hairline }}>
-      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: color.panel, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
+      <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
       <View style={{ flex: 1, gap: 3 }}>
         <Txt style={{ fontFamily: font.semibold, fontSize: 14, lineHeight: 19 }}>{a.title}</Txt>
         <Mono size={9}>{a.meta}</Mono>

@@ -8,7 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { Seam } from '@/components/Brand';
 import { RoundButton } from '@/components/Buttons';
 import { IconSend } from '@/components/Icons';
-import { MediaView } from '@/components/Media';
+import { Thumb } from '@/components/Thumb';
 import { Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
@@ -65,7 +65,7 @@ export default function Chat() {
           placeholderTextColor={color.smoke}
           selectionColor={color.red}
           multiline
-          style={{ flex: 1, maxHeight: 110, minHeight: 44, borderRadius: 22, backgroundColor: color.panel, color: color.paper, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontFamily: font.semibold, fontSize: 15 }}
+          style={{ flex: 1, maxHeight: 110, minHeight: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: color.paper, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontFamily: font.semibold, fontSize: 15 }}
         />
         <Press
           accessibilityRole="button"
@@ -110,23 +110,23 @@ function Header({ conv, chain, top }: { conv: Conversation; chain?: Chain; top: 
               router.dismissAll();
               router.navigate('/');
             }}
-            style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: color.paper, justifyContent: 'center' }}>
-            <Txt style={{ fontFamily: font.bold, fontSize: 13, color: color.ink }}>Watch</Txt>
+            style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: color.paper, justifyContent: 'center' }}>
+            <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: color.ink }}>Watch</Txt>
           </Press>
         ) : null}
       </View>
       {chain ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', height: 20, paddingLeft: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', height: 30, paddingLeft: 4 }}>
           {path.map((l, k) => (
             <View key={l.id} style={{ flexDirection: 'row' }}>
               {k > 0 ? <Seam h={14} /> : null}
-              <View style={{ width: 26, height: 20, borderRadius: 4, backgroundColor: l.author === 'you' ? color.red : l.tone }} />
+              <Thumb link={l} style={{ width: 24, height: 30, borderRadius: 7 }} />
             </View>
           ))}
           {path.length < chain.length ? (
             <>
               <Seam h={14} />
-              <View style={{ width: 26, height: 20, borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.red }} />
+              <View style={{ width: 24, height: 30, borderRadius: 7, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.red }} />
             </>
           ) : null}
         </View>
@@ -143,11 +143,9 @@ function Bubble({ m, chain, group, showName }: { m: Message; chain?: Chain; grou
   if (m.author === 'system') {
     return (
       <Appear y={6} style={{ alignItems: 'center', marginVertical: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12, paddingLeft: link ? 4 : 12, height: link ? 52 : 28, borderRadius: 12, borderWidth: 1, borderColor: color.rule }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12, paddingLeft: link ? 4 : 12, height: link ? 54 : 30, borderRadius: link ? 16 : 15, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
           {link ? (
-            <View style={{ width: 34, height: 44, borderRadius: 6, overflow: 'hidden' }}>
-              <MediaView media={link.media} still={0.5} grain={0} playing={false} />
-            </View>
+            <Thumb link={link} style={{ width: 34, height: 44, borderRadius: 10 }} />
           ) : null}
           <View style={{ gap: 2 }}>
             <Mono c={color.ash} size={9}>{m.text}</Mono>
@@ -172,7 +170,7 @@ function Bubble({ m, chain, group, showName }: { m: Message; chain?: Chain; grou
       ) : null}
       <View style={{ maxWidth: '76%', gap: 3 }}>
         {!mine && group && showName ? <Mono size={8} style={{ marginLeft: 4 }}>{`${p?.name} · ${p?.city}`}</Mono> : null}
-        <View style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, backgroundColor: mine ? color.paper : color.panel }}>
+        <View style={{ paddingHorizontal: 15, paddingVertical: 10, borderRadius: 22, borderBottomRightRadius: mine ? 8 : 22, borderBottomLeftRadius: mine ? 22 : 8, backgroundColor: mine ? color.paper : 'rgba(255,255,255,0.09)' }}>
           <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: mine ? color.ink : color.paper }}>{m.text}</Txt>
         </View>
       </View>

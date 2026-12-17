@@ -9,6 +9,8 @@ export default function TabsLayout() {
       tabBar={(props) => <NavBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: color.ink } }}>
       <Tabs.Screen name="index" options={{ title: 'Watch' }} />
+      <Tabs.Screen name="discover" options={{ title: 'Discover' }} />
+      <Tabs.Screen name="inbox" options={{ title: 'Inbox' }} />
       <Tabs.Screen name="you" options={{ title: 'You' }} />
     </Tabs>
   );

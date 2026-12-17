@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear } from '@/components/Appear';
 import { LinkMark, Wordmark } from '@/components/Brand';
 import { Button } from '@/components/Buttons';
+import { Glass, GlassChip } from '@/components/Glass';
 import { ClipStage } from '@/components/ClipStage';
 import { Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
@@ -46,10 +47,12 @@ export default function FirstOpen() {
         <Press accessibilityLabel="Next link" hapticOn={null} scaleTo={1} style={{ flex: 2 }} onPress={() => player.seek((player.index + 1) % path.length)} />
       </View>
 
-      <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 10, left: 0, right: 0, alignItems: 'center' }}>
-        <Wordmark size={28} />
+      <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, alignItems: 'center' }}>
+        <Glass radius={24} style={{ height: 48, paddingHorizontal: 20, justifyContent: 'center' }}>
+          <Wordmark size={24} />
+        </Glass>
       </View>
-      <View pointerEvents="none" accessibilityLabel={`Link ${player.index + 1} of ${chain.length} playing`} style={{ position: 'absolute', top: insets.top + 56, left: 20, right: 20, flexDirection: 'row', gap: 3 }}>
+      <View pointerEvents="none" accessibilityLabel={`Link ${player.index + 1} of ${chain.length} playing`} style={{ position: 'absolute', top: insets.top + 64, left: 24, right: 24, flexDirection: 'row', gap: 3 }}>
         {Array.from({ length: chain.length }).map((_, k) =>
           k < path.length ? (
             <Segment key={k} k={k} index={player.index} local={player.local} />
@@ -60,8 +63,10 @@ export default function FirstOpen() {
       </View>
 
       <Appear key={cur.id} y={16} duration={380} pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, top: '44%', gap: 6 }}>
-        <Mono c={color.blush}>{`${chain.title} · LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)}`}</Mono>
-        <Txt style={{ fontFamily: font.heavy, fontSize: 48, lineHeight: 50, letterSpacing: -1.9 }}>{person.name}</Txt>
+        <GlassChip style={{ alignSelf: 'flex-start' }}>
+          <Mono c={color.paper} size={8}>{`${chain.title} · LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)}`}</Mono>
+        </GlassChip>
+        <Txt style={{ fontFamily: font.black, fontSize: 52, lineHeight: 54, letterSpacing: -2 }}>{person.name}</Txt>
         <Mono c={color.ash}>{player.index === 0 ? `${person.city} · STARTED THIS CHAIN` : `${person.city} · CAUGHT IT FROM ${PEOPLE[path[player.index - 1].author].name}`}</Mono>
       </Appear>
 
@@ -70,23 +75,27 @@ export default function FirstOpen() {
           y={360}
           delay={900}
           spring
-          style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12, paddingTop: 22, paddingHorizontal: 20, paddingBottom: 20, borderRadius: 22, backgroundColor: color.paper, gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <LinkMark width={40} first={color.ink} tail={false} />
-            <LinkMark width={40} first={color.ink} tail={false} />
-            <View style={{ width: 40, height: 21, marginLeft: 2, borderRadius: 10, borderWidth: 2.5, borderStyle: 'dashed', borderColor: color.red }} />
-          </View>
-          <Txt style={{ fontFamily: font.heavy, fontSize: 26, letterSpacing: -0.8, color: color.ink }}>This is a chain</Txt>
-          <Txt style={{ fontFamily: font.regular, fontSize: 14, lineHeight: 21, color: '#3A3940' }}>
-            Everyone adds a few seconds, then passes it on. Watch as long as you like. No account needed.
-          </Txt>
-          <Button tone="ink" height={50} style={{ marginTop: 6 }} label="Got it, keep watching" onPress={() => setHint(false)} />
+          style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12 }}>
+          <Glass radius={32} intensity={50} style={{ paddingTop: 22, paddingHorizontal: 20, paddingBottom: 20, gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <LinkMark width={40} tail={false} />
+              <LinkMark width={40} tail={false} />
+              <View style={{ width: 40, height: 21, marginLeft: 2, borderRadius: 10, borderWidth: 2.5, borderStyle: 'dashed', borderColor: color.red }} />
+            </View>
+            <Txt style={{ fontFamily: font.black, fontSize: 28, letterSpacing: -0.9 }}>This is a chain</Txt>
+            <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: 'rgba(247,247,248,0.82)' }}>
+              Everyone adds a few seconds, then passes it on. Watch as long as you like. No account needed.
+            </Txt>
+            <Button tone="paper" height={52} style={{ marginTop: 6 }} label="Got it, keep watching" onPress={() => setHint(false)} />
+          </Glass>
         </Appear>
       ) : (
         <Appear duration={250} style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 12, gap: 12 }}>
           <Button chain label={`Join to catch link ${next}`} onPress={join} />
-          <Press accessibilityRole="button" onPress={() => setHint(true)} style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt style={{ fontFamily: font.semibold, fontSize: 14, color: color.ash }}>What’s a chain?</Txt>
+          <Press accessibilityRole="button" onPress={() => setHint(true)} style={{ alignSelf: 'center' }}>
+            <Glass radius={20} style={{ height: 40, paddingHorizontal: 16, justifyContent: 'center' }}>
+              <Txt style={{ fontFamily: font.heavy, fontSize: 14 }}>What’s a chain?</Txt>
+            </Glass>
           </Press>
         </Appear>
       )}
