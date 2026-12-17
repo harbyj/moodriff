@@ -13,9 +13,11 @@ import { PEOPLE } from '@/data/mock';
 import { pad2, pathOf, useChain } from '@/data/store';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /** Invite card: a link and QR code that open the chain on its open slot. */
 export default function Invite() {
+  const color = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const chain = useChain(id);
   if (!chain) return null;
@@ -50,8 +52,8 @@ export default function Invite() {
           </View>
           <QR value={url} size={210} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: color.red }}>
-            <LinkMark width={20} first={color.paper} second={color.ink} tail={false} />
-            <Mono size={9} c={color.paper}>{`LINK ${pad2(path.length + 1)} IS YOURS`}</Mono>
+            <LinkMark width={20} first={color.onRed} second={color.night} tail={false} />
+            <Mono size={9} c={color.onRed}>{`LINK ${pad2(path.length + 1)} IS YOURS`}</Mono>
           </View>
         </View>
         <View style={{ marginTop: 22, alignItems: 'center', gap: 6 }}>

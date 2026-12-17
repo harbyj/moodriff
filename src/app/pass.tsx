@@ -14,6 +14,7 @@ import { FRIENDS, PEOPLE } from '@/data/mock';
 import { linkById, pad2, pathOf, useChain, useRepo } from '@/data/store';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 const TOKEN_W = 112;
 const TOKEN_H = 150;
@@ -22,7 +23,8 @@ const TOKEN_H = 150;
  * Pass it on by throwing it: flick your clip up toward a friend. Tapping a
  * friend and the button below work too.
  */
-export default function Pass() {
+function PassScreen() {
+  const color = useColors();
   const { chainId, linkId } = useLocalSearchParams<{ chainId: string; linkId: string }>();
   const chain = useChain(chainId);
   const repo = useRepo();
@@ -162,7 +164,7 @@ export default function Pass() {
             placeholder={`Add a note for ${name} (optional)`}
             placeholderTextColor={color.smoke}
             selectionColor={color.red}
-            style={{ height: 50, borderRadius: 25, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: color.paper, paddingHorizontal: 16, fontFamily: font.semibold, fontSize: 14 }}
+            style={{ height: 50, borderRadius: 25, backgroundColor: color.w(0.07), borderWidth: 1, borderColor: color.w(0.1), color: color.paper, paddingHorizontal: 16, fontFamily: font.semibold, fontSize: 14 }}
           />
           <View style={{ marginTop: 12, marginBottom: insets.bottom + 12 }}>
             <Button chain label={`Pass to ${name}`} onPress={() => throwTo(FRIENDS.indexOf(pick))} />
@@ -180,6 +182,7 @@ export default function Pass() {
 }
 
 function PassedSheet({ name, title, bottom }: { name: string; title: string; bottom: number }) {
+  const color = useColors();
   const [left, setLeft] = useState(24 * 3600 - 2);
   useEffect(() => {
     const t = setInterval(() => setLeft((s) => s - 1), 1000);
@@ -192,17 +195,17 @@ function PassedSheet({ name, title, bottom }: { name: string; title: string; bot
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(11,10,13,0.6)', justifyContent: 'flex-end' }}>
       <Appear y={420} spring style={{ paddingTop: 24, paddingHorizontal: 20, paddingBottom: bottom + 14, borderTopLeftRadius: 34, borderTopRightRadius: 34, backgroundColor: color.red, gap: 6 }}>
         <Appear scale={0.4} spring delay={180} style={{ alignSelf: 'flex-start' }}>
-          <LinkMark width={58} first={color.paper} second={color.ink} />
+          <LinkMark width={58} first={color.onRed} second={color.night} />
         </Appear>
         <Txt style={{ marginTop: 10, fontFamily: font.black, fontSize: 32, letterSpacing: -1, color: color.ink }}>{`Passed to ${name}`}</Txt>
 
         {/* What lands on their phone: a lock-screen countdown */}
         <Appear y={20} delay={420} style={{ marginTop: 10, gap: 6 }}>
           <Mono c={color.ink} size={9}>{`ON ${name.toUpperCase()}’S LOCK SCREEN`}</Mono>
-          <View style={{ borderRadius: 26, backgroundColor: 'rgba(21,20,25,0.88)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', padding: 14, gap: 10 }}>
+          <View style={{ borderRadius: 26, backgroundColor: 'rgba(21,20,25,0.88)', borderWidth: 1, borderColor: color.w(0.12), padding: 14, gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
-                <LinkMark width={22} first={color.paper} second={color.ink} tail={false} />
+                <LinkMark width={22} first={color.onRed} second={color.night} tail={false} />
               </View>
               <View style={{ flex: 1 }}>
                 <Txt style={{ fontFamily: font.heavy, fontSize: 14 }}>{title}</Txt>
@@ -230,5 +233,14 @@ function PassedSheet({ name, title, bottom }: { name: string; title: string; bot
         />
       </Appear>
     </View>
+  );
+}
+
+/** Always dark: this screen sits on footage. */
+export default function Pass() {
+  return (
+    <Dark>
+      <PassScreen />
+    </Dark>
   );
 }

@@ -1,3 +1,4 @@
+import { darkColors } from '@/theme/tokens';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
@@ -12,16 +13,18 @@ import { useSnapshot } from '@/data/store';
 import { extras, useExtras } from '@/lib/extras';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 const STATUSES = ['Up early, catching everything', 'Pass me something tender', 'Filming nights this week', 'Travelling, slow replies', 'Looking for a circle'];
 
 /** Edit your name, bio, mood status, cover and pinned chain. */
 export default function EditProfile() {
+  const color = useColors();
   const ex = useExtras();
   const snap = useSnapshot();
   const [p, setP] = useState(ex.profile);
   const field = (label: string, key: 'name' | 'bio' | 'status' | 'pronouns' | 'site', multiline = false, max = 80) => (
-    <View style={{ paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
+    <View style={{ paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: color.w(0.06) }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Mono size={8}>{label}</Mono>
         <Mono size={8}>{`${p[key].length}/${max}`}</Mono>
@@ -70,7 +73,7 @@ export default function EditProfile() {
         <Group>{field('STATUS', 'status', false, 60)}</Group>
         <View style={{ marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {STATUSES.map((s) => (
-            <Press key={s} accessibilityRole="button" onPress={() => setP({ ...p, status: s })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: p.status === s ? color.paper : 'rgba(255,255,255,0.08)', justifyContent: 'center' }}>
+            <Press key={s} accessibilityRole="button" onPress={() => setP({ ...p, status: s })} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: p.status === s ? color.paper : color.w(0.08), justifyContent: 'center' }}>
               <Txt style={{ fontFamily: font.heavy, fontSize: 12, color: p.status === s ? color.ink : color.ash }}>{s}</Txt>
             </Press>
           ))}
@@ -82,12 +85,14 @@ export default function EditProfile() {
             const on = p.pinned === c.id;
             const l = c.links.find((x) => x.author === 'you') ?? c.links[0];
             return (
-              <Press key={c.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setP({ ...p, pinned: on ? undefined : c.id, cover: c.id })} style={{ width: 120, height: 170, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: on ? color.paper : 'transparent', backgroundColor: color.panel }}>
+              <Dark>
+<Press key={c.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setP({ ...p, pinned: on ? undefined : c.id, cover: c.id })} style={{ width: 120, height: 170, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: on ? darkColors.paper : 'transparent', backgroundColor: darkColors.panel }}>
                 {l ? <Thumb link={l} style={{ position: 'absolute', inset: 0 }} /> : null}
                 <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8 }}>
                   <Txt numberOfLines={2} style={{ fontFamily: font.black, fontSize: 13, lineHeight: 15, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 8 }}>{c.title}</Txt>
                 </View>
               </Press>
+</Dark>
             );
           })}
         </ScrollView>

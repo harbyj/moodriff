@@ -1,3 +1,4 @@
+import { darkColors } from '@/theme/tokens';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -12,9 +13,11 @@ import { pathOf, useSnapshot } from '@/data/store';
 import { extras, useExtras } from '@/lib/extras';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 /** Chains you saved with the bookmark on Watch. Only you can see this. */
 export default function Saved() {
+  const color = useColors();
   const ex = useExtras();
   const snap = useSnapshot();
   const list = snap.chains.filter((c) => ex.saved[c.id]);
@@ -32,7 +35,8 @@ export default function Saved() {
             const path = pathOf(c);
             const l = path[path.length - 1];
             return (
-              <Press
+              <Dark>
+<Press
                 key={c.id}
                 accessibilityRole="button"
                 accessibilityLabel={c.title}
@@ -42,17 +46,18 @@ export default function Saved() {
                 }}
                 onLongPress={() => extras.toggleSave(c.id)}
                 scaleTo={0.98}
-                style={{ width: '48.5%', height: 250, borderRadius: 22, overflow: 'hidden', backgroundColor: color.panel }}>
+                style={{ width: '48.5%', height: 250, borderRadius: 22, overflow: 'hidden', backgroundColor: darkColors.panel }}>
                 {l ? <Thumb link={l} style={{ position: 'absolute', inset: 0 }} /> : null}
                 <LinearGradient colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.9)']} locations={[0.4, 1]} style={{ position: 'absolute', inset: 0 }} />
                 <Press accessibilityRole="button" accessibilityLabel="Remove from Saved" onPress={() => extras.toggleSave(c.id)} style={{ position: 'absolute', right: 10, top: 10 }}>
-                  <IconBookmark size={22} c={color.paper} fill={color.paper} />
+                  <IconBookmark size={22} c={darkColors.paper} fill={darkColors.paper} />
                 </Press>
                 <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 4 }}>
                   <Txt numberOfLines={2} style={{ fontFamily: font.black, fontSize: 16, lineHeight: 18 }}>{c.title}</Txt>
-                  <Mono size={8} c={color.ash}>{`${PEOPLE[c.starter]?.name} · ${path.length}/${c.length}`}</Mono>
+                  <Mono size={8} c={darkColors.ash}>{`${PEOPLE[c.starter]?.name} · ${path.length}/${c.length}`}</Mono>
                 </View>
               </Press>
+</Dark>
             );
           })}
         </View>

@@ -6,6 +6,7 @@ import { PEOPLE } from '@/data/mock';
 import { pad2 } from '@/data/store';
 import type { Chain, Link } from '@/data/types';
 import { color, font, PX_PER_SECOND } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 import { Seam } from './Brand';
 import { Press } from './Press';
 import { Mono, Txt } from './Txt';
@@ -45,6 +46,7 @@ export function Timeline({
   onFork?: (f: Fork) => void;
   showOpen?: boolean;
 }) {
+  const color = useColors();
   const widths = useMemo(() => path.map(clipWidth), [path]);
   const offsets = useMemo(() => {
     let x = 0;
@@ -195,6 +197,7 @@ function Clip({
   onPress: () => void;
   label: string;
 }) {
+  const color = useColors();
   return (
     <Press
       accessibilityRole="button"
@@ -218,6 +221,7 @@ function Clip({
 }
 
 function Hatch() {
+  const color = useColors();
   return (
     <View style={{ marginLeft: 6, width: 56, height: 44, borderRadius: 6, overflow: 'hidden', backgroundColor: color.hatchB }}>
       {Array.from({ length: 14 }).map((_, k) => (

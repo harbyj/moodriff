@@ -6,6 +6,7 @@ import { PEOPLE } from '@/data/mock';
 import type { Link } from '@/data/types';
 import { localTime } from '@/lib/cities';
 import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 import { MediaView } from './Media';
 import { Mono } from './Txt';
 
@@ -15,6 +16,7 @@ import { Mono } from './Txt';
  * the left, so the cup flies city to city without a visible cut.
  */
 export function ClipStage({ link, index, progress, playing }: { link: Link; index: number; progress: SharedValue<number>; playing: boolean }) {
+  const color = useColors();
   const { width } = useWindowDimensions();
   const [prev, setPrev] = useState<{ link: Link; dir: 1 | -1 } | null>(null);
   const last = useRef<{ link: Link; index: number } | null>(null);
@@ -57,7 +59,7 @@ export function ClipStage({ link, index, progress, playing }: { link: Link; inde
           {/* Motion streaks while the camera whips */}
           <Animated.View style={[StyleSheet.absoluteFill, streak, { pointerEvents: 'none' }]}>
             {[0.18, 0.34, 0.47, 0.61, 0.78].map((y, k) => (
-              <View key={k} style={{ position: 'absolute', left: 0, right: 0, top: `${y * 100}%`, height: 2 + (k % 2) * 3, backgroundColor: 'rgba(247,247,248,0.25)' }} />
+              <View key={k} style={{ position: 'absolute', left: 0, right: 0, top: `${y * 100}%`, height: 2 + (k % 2) * 3, backgroundColor: color.t(0.25) }} />
             ))}
           </Animated.View>
           <Animated.View style={[{ position: 'absolute', alignSelf: 'center', top: '38%', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: 'rgba(21,20,25,0.6)', pointerEvents: 'none' }, stamp]}>

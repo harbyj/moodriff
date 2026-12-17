@@ -14,6 +14,7 @@ import type { Vibe } from '@/data/types';
 import { localTime } from '@/lib/cities';
 import { countdown, extras, useExtras, VIBES } from '@/lib/extras';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 const AROUND = ['sofia', 'kenji', 'priya', 'jonas'];
 
@@ -22,6 +23,7 @@ const AROUND = ['sofia', 'kenji', 'priya', 'jonas'];
  * are free at the same time and opted in can match with you. It switches itself off.
  */
 export default function RiffNow() {
+  const color = useColors();
   const ex = useExtras();
   const repo = useRepo();
   const now = useTick(1000);
@@ -86,7 +88,7 @@ export default function RiffNow() {
       <Section title="Around now" note={on ? 'OPTED IN' : 'SWITCH ON TO SEE'}>
         <Group>
           {AROUND.map((id, i) => (
-            <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, opacity: on ? 1 : 0.35, borderBottomWidth: i === AROUND.length - 1 ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
+            <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, opacity: on ? 1 : 0.35, borderBottomWidth: i === AROUND.length - 1 ? 0 : 1, borderBottomColor: color.w(0.06) }}>
               <Avatar id={id} size={36} />
               <View style={{ flex: 1 }}>
                 <Txt style={{ fontFamily: font.bold, fontSize: 15 }}>{on ? PEOPLE[id].name : 'Someone'}</Txt>

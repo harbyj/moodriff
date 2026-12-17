@@ -32,9 +32,11 @@ import { captureToPhotos } from '@/lib/save';
 import { toast, uiStore, useUI } from '@/lib/ui';
 import { useChainClock } from '@/lib/useChainClock';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 
-export default function Watch() {
+function WatchScreen() {
+  const color = useColors();
   const snap = useSnapshot();
   const { height, width } = useWindowDimensions();
   const landscape = width > height;
@@ -141,7 +143,7 @@ export default function Watch() {
                   extras.setVibe(on ? null : v.key);
                   setPicker(false);
                 }}
-                style={{ padding: 14, borderRadius: 20, gap: 4, backgroundColor: on ? color.paper : 'rgba(255,255,255,0.07)' }}>
+                style={{ padding: 14, borderRadius: 20, gap: 4, backgroundColor: on ? color.paper : color.w(0.07) }}>
                 <Txt style={{ fontFamily: font.black, fontSize: 16, color: on ? color.ink : color.paper }}>{v.label}</Txt>
                 <Txt style={{ fontFamily: font.regular, fontSize: 12, lineHeight: 16, color: on ? color.dim : color.smoke }}>{v.line}</Txt>
               </Press>
@@ -155,6 +157,7 @@ export default function Watch() {
 }
 
 const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Chain; height: number; active: boolean }) {
+  const color = useColors();
   const ex = useExtras();
   const kept = !!ex.saved[chain.id];
   const insets = useSafeAreaInsets();
@@ -305,7 +308,7 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
         <Glass radius={32} style={{ position: 'absolute', right: 14, bottom: stripBottom + 88 + 24, width: 62, paddingVertical: 14, alignItems: 'center', gap: 14 }}>
           <Press accessibilityRole="button" accessibilityState={{ selected: riffs.mine }} accessibilityLabel={`Riff, ${riffs.count}`} hapticOn={null} onPress={() => riff(width / 2, height * 0.4)} style={styles.rail}>
             <Pop value={riffs.count} to={1.35} style={{ height: 24, justifyContent: 'center' }}>
-              <LinkMark width={30} first={color.paper} second={riffs.mine ? color.red : 'rgba(247,247,248,0.55)'} tail={false} />
+              <LinkMark width={30} first={color.paper} second={riffs.mine ? color.red : color.t(0.55)} tail={false} />
             </Pop>
             <Txt style={[styles.railLabel, riffs.mine && { color: color.blush }]}>{compact(riffs.count)}</Txt>
           </Press>
@@ -349,7 +352,7 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
                   <Avatar id={person.id} size={38} />
                   <View>
                     <Txt style={{ fontFamily: font.black, fontSize: 16, lineHeight: 19 }}>{person.name}</Txt>
-                    <Mono size={8} c="rgba(247,247,248,0.75)">{`${person.city} · ${localTime(person.city, Date.now())}`}</Mono>
+                    <Mono size={8} c={color.t(0.75)}>{`${person.city} · ${localTime(person.city, Date.now())}`}</Mono>
                   </View>
                 </Press>
                 {!follows ? (
@@ -414,6 +417,7 @@ type Feed = 'for' | 'join' | 'following';
 
 /** Feed switcher, mood and search float above every page of the feed. */
 function WatchTop({ feed, setFeed, vibe, onMood }: { feed: Feed; setFeed: (f: Feed) => void; vibe?: string; onMood: () => void }) {
+  const color = useColors();
   const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 16, right: 16, gap: 10 }}>
@@ -469,3 +473,12 @@ const styles = StyleSheet.create({
     marginTop: -34,
   },
 });
+
+/** Always dark: this screen sits on footage. */
+export default function Watch() {
+  return (
+    <Dark>
+      <WatchScreen />
+    </Dark>
+  );
+}

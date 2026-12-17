@@ -3,11 +3,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 import { Appear } from './Appear';
 import { Glass } from './Glass';
 import { Txt } from './Txt';
 
 export function Toast() {
+  const color = useColors();
   const { toast } = useUI();
   const insets = useSafeAreaInsets();
   if (!toast) return null;

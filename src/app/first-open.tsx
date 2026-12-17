@@ -16,9 +16,11 @@ import { PEOPLE } from '@/data/mock';
 import { pad2, pathOf, useRepo, useSnapshot } from '@/data/store';
 import { useChainClock } from '@/lib/useChainClock';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 /** First open: a chain is already playing. No account until you want to join in. */
-export default function FirstOpen() {
+function FirstOpenScreen() {
+  const color = useColors();
   const snap = useSnapshot();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
@@ -57,7 +59,7 @@ export default function FirstOpen() {
           k < path.length ? (
             <Segment key={k} k={k} index={player.index} local={player.local} />
           ) : (
-            <View key={k} style={{ flex: 1, height: 3, borderRadius: 2, borderWidth: k === path.length ? 1 : 0, borderStyle: 'dashed', borderColor: color.red, backgroundColor: k === path.length ? 'transparent' : 'rgba(247,247,248,0.12)' }} />
+            <View key={k} style={{ flex: 1, height: 3, borderRadius: 2, borderWidth: k === path.length ? 1 : 0, borderStyle: 'dashed', borderColor: color.red, backgroundColor: k === path.length ? 'transparent' : color.t(0.12) }} />
           ),
         )}
       </View>
@@ -83,7 +85,7 @@ export default function FirstOpen() {
               <View style={{ width: 40, height: 21, marginLeft: 2, borderRadius: 10, borderWidth: 2.5, borderStyle: 'dashed', borderColor: color.red }} />
             </View>
             <Txt style={{ fontFamily: font.black, fontSize: 28, letterSpacing: -0.9 }}>This is a chain</Txt>
-            <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: 'rgba(247,247,248,0.82)' }}>
+            <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 21, color: color.t(0.82) }}>
               Everyone adds a few seconds, then passes it on. Watch as long as you like. No account needed.
             </Txt>
             <Button tone="paper" height={52} style={{ marginTop: 6 }} label="Got it, keep watching" onPress={() => setHint(false)} />
@@ -104,10 +106,20 @@ export default function FirstOpen() {
 }
 
 function Segment({ k, index, local }: { k: number; index: number; local: { value: number } }) {
+  const color = useColors();
   const fill = useAnimatedStyle(() => ({ width: `${k < index ? 100 : k > index ? 0 : Math.min(100, Math.max(0, local.value * 100))}%` }));
   return (
-    <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(247,247,248,0.3)', overflow: 'hidden' }}>
+    <View style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: color.t(0.3), overflow: 'hidden' }}>
       <Animated.View style={[{ height: '100%', backgroundColor: color.paper }, fill]} />
     </View>
+  );
+}
+
+/** Always dark: this screen sits on footage. */
+export default function FirstOpen() {
+  return (
+    <Dark>
+      <FirstOpenScreen />
+    </Dark>
   );
 }

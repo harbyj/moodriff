@@ -12,6 +12,7 @@ import { IconChevron } from './Icons';
 import { haptic, Press } from './Press';
 import { Mono, Txt } from './Txt';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /** A pushed screen: glass back button, big title, scrolling body, optional footer. */
 export function Screen({
@@ -31,6 +32,7 @@ export function Screen({
   scroll?: boolean;
   close?: boolean;
 }) {
+  const color = useColors();
   const insets = useSafeAreaInsets();
   const head = (
     <View style={{ paddingHorizontal: 16 }}>
@@ -109,9 +111,10 @@ export function Row({
   danger?: boolean;
   last?: boolean;
 }) {
+  const color = useColors();
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 56, borderBottomWidth: last ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
-      {icon ? <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>{icon}</View> : null}
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 56, borderBottomWidth: last ? 0 : 1, borderBottomColor: color.w(0.06) }}>
+      {icon ? <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: color.w(0.07), alignItems: 'center', justifyContent: 'center' }}>{icon}</View> : null}
       <View style={{ flex: 1, gap: 2 }}>
         <Txt style={{ fontFamily: font.bold, fontSize: 15, color: danger ? color.blush : color.paper }}>{label}</Txt>
         {detail ? <Txt style={{ fontFamily: font.regular, fontSize: 12.5, lineHeight: 17, color: color.smoke }}>{detail}</Txt> : null}
@@ -130,6 +133,7 @@ export function Row({
 
 /** A switch drawn in brand colours (paper when on, red is kept for joining). The knob springs across. */
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  const color = useColors();
   const t = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
     if (reduced()) t.setValue(on ? 1 : 0);
@@ -146,7 +150,7 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
         haptic.tap();
         onChange(!on);
       }}>
-      <View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
+      <View style={{ width: 50, height: 30, borderRadius: 15, padding: 3, backgroundColor: color.w(0.14), overflow: 'hidden' }}>
         {/* Paper track fades in on the native driver; the knob slides. */}
         <Animated.View style={{ position: 'absolute', inset: 0, borderRadius: 15, backgroundColor: color.paper, opacity: t }} />
         <Animated.View
@@ -170,12 +174,13 @@ export function ToggleRow({ label, detail, on, onChange, last, icon }: { label: 
 
 /** Small set of choices in pills. */
 export function Pills<T extends string>({ items, value, onChange }: { items: { key: T; label: string }[]; value: T; onChange: (k: T) => void }) {
+  const color = useColors();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {items.map((it) => {
         const on = it.key === value;
         return (
-          <Press key={it.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(it.key)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: on ? color.paper : 'rgba(255,255,255,0.08)', justifyContent: 'center' }}>
+          <Press key={it.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(it.key)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: on ? color.paper : color.w(0.08), justifyContent: 'center' }}>
             <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: on ? color.ink : color.ash }}>{it.label}</Txt>
           </Press>
         );

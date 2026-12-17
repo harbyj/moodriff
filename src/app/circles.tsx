@@ -13,11 +13,13 @@ import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE } from '@/data/mock';
 import { countdown, extras, useExtras } from '@/lib/extras';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 const CANDIDATES = ['yuna', 'priya', 'lucas', 'amara', 'kenji', 'sofia', 'mateo', 'elif'];
 
 /** Riff Circles: small groups that run for a few days, then become a memory. */
 export default function Circles() {
+  const color = useColors();
   const ex = useExtras();
   const now = useTick(1000);
   const [make, setMake] = useState(false);
@@ -64,7 +66,7 @@ export default function Circles() {
 
       <Sheet visible={make} onClose={() => setMake(false)} title="NEW CIRCLE">
         <View style={{ paddingHorizontal: 20, gap: 14 }}>
-          <TextInput value={name} onChangeText={setName} placeholder="Name it" placeholderTextColor={color.dim} style={{ height: 48, borderRadius: 16, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.bold, fontSize: 16 }} />
+          <TextInput value={name} onChangeText={setName} placeholder="Name it" placeholderTextColor={color.dim} style={{ height: 48, borderRadius: 16, paddingHorizontal: 14, backgroundColor: color.w(0.08), color: color.paper, fontFamily: font.bold, fontSize: 16 }} />
           <Mono size={9}>{`WHO · ${who.length}/7`}</Mono>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {CANDIDATES.map((id) => {
@@ -100,9 +102,10 @@ export default function Circles() {
 }
 
 function GlassPlus({ onPress }: { onPress: () => void }) {
+  const color = useColors();
   return (
     <Press accessibilityRole="button" accessibilityLabel="New circle" onPress={onPress} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
-      <IconPlus c={color.paper} />
+      <IconPlus c={color.onRed} />
     </Press>
   );
 }

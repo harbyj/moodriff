@@ -20,6 +20,7 @@ import { pad2, pathOf, useRepo, useSnapshot } from '@/data/store';
 import type { Chain, Comment } from '@/data/types';
 import { toast, uiStore, useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 const REACTIONS = ['🔥', '😂', '😮', '❤️', '👏', '🥲'];
 
@@ -34,7 +35,8 @@ const ago = (at: number) => {
  * Public comments on a chain. This is the audience's space; the crew chat is
  * where the people who made links talk to each other.
  */
-export default function Comments() {
+function CommentsScreen() {
+  const color = useColors();
   const { chainId, linkId } = useLocalSearchParams<{ chainId: string; linkId?: string }>();
   const snap = useSnapshot();
   const repo = useRepo();
@@ -97,11 +99,11 @@ export default function Comments() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: 'transparent' }}>
       <Pressable accessibilityLabel="Close comments" onPress={() => router.back()} style={{ height: Math.round(height * 0.27) }} />
-      <View style={{ flex: 1, isolation: 'isolate', borderTopLeftRadius: 34, borderTopRightRadius: 34, overflow: 'hidden', borderTopWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+      <View style={{ flex: 1, isolation: 'isolate', borderTopLeftRadius: 34, borderTopRightRadius: 34, overflow: 'hidden', borderTopWidth: 1, borderColor: color.w(0.14) }}>
       <BlurView intensity={50} tint="dark" style={[StyleSheet.absoluteFill, { zIndex: -1 }]} />
       <View style={[StyleSheet.absoluteFill, { zIndex: -1, backgroundColor: 'rgba(21,20,25,0.84)' }]} />
       <View style={{ alignItems: 'center', paddingTop: 8 }}>
-        <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.28)' }} />
+        <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: color.w(0.28) }} />
       </View>
       <View style={{ paddingTop: 10, paddingHorizontal: 16, paddingBottom: 8, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -109,7 +111,7 @@ export default function Comments() {
             <Txt style={{ fontFamily: font.black, fontSize: 22, letterSpacing: -0.5 }}>{`${all.length} comments`}</Txt>
             <Mono size={8}>{chain.title.toUpperCase()}</Mono>
           </View>
-          <View style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 17, padding: 3 }}>
+          <View style={{ flexDirection: 'row', backgroundColor: color.w(0.08), borderRadius: 17, padding: 3 }}>
             {(['top', 'new'] as const).map((k) => (
               <Press key={k} accessibilityRole="button" accessibilityState={{ selected: sort === k }} onPress={() => setSort(k)} style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: sort === k ? color.paper : 'transparent' }}>
                 <Txt style={{ fontFamily: font.bold, fontSize: 12, color: sort === k ? color.ink : color.ash }}>{k === 'top' ? 'Top' : 'New'}</Txt>
@@ -119,7 +121,7 @@ export default function Comments() {
         </View>
         {/* Filter by link: the chain itself is the index. */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: 'center', paddingRight: 8 }}>
-          <Press accessibilityRole="button" accessibilityState={{ selected: !only }} onPress={() => setOnly(null)} style={{ height: 42, paddingHorizontal: 13, borderRadius: 12, justifyContent: 'center', backgroundColor: !only ? color.paper : 'rgba(255,255,255,0.08)', marginRight: 8 }}>
+          <Press accessibilityRole="button" accessibilityState={{ selected: !only }} onPress={() => setOnly(null)} style={{ height: 42, paddingHorizontal: 13, borderRadius: 12, justifyContent: 'center', backgroundColor: !only ? color.paper : color.w(0.08), marginRight: 8 }}>
             <Txt style={{ fontFamily: font.bold, fontSize: 12, color: !only ? color.ink : color.ash }}>All</Txt>
           </Press>
           {path.map((l, k) => {
@@ -227,7 +229,7 @@ export default function Comments() {
             accessibilityLabel="Post"
             disabled={!text.trim()}
             onPress={send}
-            style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: text.trim() ? color.paper : 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: text.trim() ? color.paper : color.w(0.08), alignItems: 'center', justifyContent: 'center' }}>
             <IconSend c={text.trim() ? color.ink : color.smoke} />
           </Press>
         </Glass>
@@ -258,6 +260,7 @@ function CommentRow({
   onMenu: (c: Comment) => void;
   onJump: (linkId: string) => void;
 }) {
+  const color = useColors();
   const repo = useRepo();
   const p = PEOPLE[c.author];
   const link = c.linkId ? chain.links.find((l) => l.id === c.linkId) : undefined;
@@ -331,7 +334,7 @@ function CommentRow({
                   onPress={() => repo.toggleCommentReaction(c.id, e)}
                   style={{ height: 26, paddingHorizontal: 8, borderRadius: 13, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: mine ? 'rgba(255,36,92,0.16)' : color.panel, borderWidth: 1, borderColor: mine ? color.red : 'transparent' }}>
                   <Txt style={{ fontSize: 12 }}>{e}</Txt>
-                  <Txt style={{ fontFamily: font.bold, fontSize: 11, color: mine ? color.paper : color.ash }}>{String(n)}</Txt>
+                  <Txt style={{ fontFamily: font.bold, fontSize: 11, color: mine ? color.onRed : color.ash }}>{String(n)}</Txt>
                 </Press>
               );
             })}
@@ -359,6 +362,7 @@ function CommentRow({
 
 /** Comment text with @mentions picked out. */
 function Rich({ text }: { text: string }) {
+  const color = useColors();
   const parts = text.split(/(@[\w.]+)/g);
   return (
     <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: color.paper }}>
@@ -376,6 +380,7 @@ function Rich({ text }: { text: string }) {
 }
 
 function CommentMenu({ c, chain, onClose }: { c: Comment | null; chain: Chain; onClose: () => void }) {
+  const color = useColors();
   const repo = useRepo();
   const [last, setLast] = useState<Comment | null>(c);
   if (c && c !== last) setLast(c);
@@ -454,5 +459,14 @@ function CommentMenu({ c, chain, onClose }: { c: Comment | null; chain: Chain; o
         </>
       ) : null}
     </Sheet>
+  );
+}
+
+/** Always dark: this screen sits on footage. */
+export default function Comments() {
+  return (
+    <Dark>
+      <CommentsScreen />
+    </Dark>
   );
 }

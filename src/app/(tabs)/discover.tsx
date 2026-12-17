@@ -1,3 +1,4 @@
+import { darkColors } from '@/theme/tokens';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -21,6 +22,7 @@ import type { Chain, Mood } from '@/data/types';
 import { localTime } from '@/lib/cities';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 const WAYS = [
   { href: '/elsewhere', title: 'Elsewhere', line: 'Same prompt as a stranger far away. Blind reveal.', still: 'dw-kenji', icon: <IconSplit size={18} c={color.paper} /> },
@@ -35,6 +37,7 @@ const MOODS: (Mood | 'All')[] = ['All', 'Playful', 'Tender', 'Chaotic', 'Late ni
 
 /** Discover: today's prompt, chains with an open slot, moods, people around the world. */
 export default function Discover() {
+  const color = useColors();
   const snap = useSnapshot();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
@@ -61,7 +64,8 @@ export default function Discover() {
           </Press>
 
           <Appear y={14}>
-            <Press accessibilityRole="button" scaleTo={0.985} onPress={() => router.push('/daily')} style={{ marginTop: 18, height: 220, borderRadius: 28, overflow: 'hidden', backgroundColor: color.panel }}>
+            <Dark>
+<Press accessibilityRole="button" scaleTo={0.985} onPress={() => router.push('/daily')} style={{ marginTop: 18, height: 220, borderRadius: 28, overflow: 'hidden', backgroundColor: darkColors.panel }}>
               <View style={{ position: 'absolute', inset: 0, flexDirection: 'row', flexWrap: 'wrap' }}>
                 {snap.collection.photos.slice(0, 6).map((ph, i) => (
                   <View key={ph.id} style={{ width: '33.34%', height: '50%' }}>
@@ -71,18 +75,19 @@ export default function Discover() {
               </View>
               <LinearGradient colors={['rgba(21,20,25,0.1)', 'rgba(21,20,25,0.92)']} style={{ position: 'absolute', inset: 0 }} />
               <GlassChip style={{ position: 'absolute', left: 14, top: 14 }}>
-                <Mono size={8} c={color.paper}>TODAY · EVERYONE, ONE PROMPT</Mono>
+                <Mono size={8} c={darkColors.paper}>TODAY · EVERYONE, ONE PROMPT</Mono>
               </GlassChip>
               <View style={{ position: 'absolute', left: 16, right: 16, bottom: 16, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
                 <View style={{ flex: 1, gap: 6 }}>
                   <Txt style={{ fontFamily: font.black, fontSize: 24, lineHeight: 26, letterSpacing: -0.6 }}>{snap.collection.prompt}</Txt>
-                  <Mono size={8} c={color.ash}>{`${snap.collection.total.toLocaleString('en-US')} PHOTOS · ${snap.collection.cities} CITIES`}</Mono>
+                  <Mono size={8} c={darkColors.ash}>{`${snap.collection.total.toLocaleString('en-US')} PHOTOS · ${snap.collection.cities} CITIES`}</Mono>
                 </View>
-                <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: color.red, justifyContent: 'center' }}>
-                  <Txt style={{ fontFamily: font.heavy, fontSize: 14, color: color.paper }}>Add yours</Txt>
+                <View style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: darkColors.red, justifyContent: 'center' }}>
+                  <Txt style={{ fontFamily: font.heavy, fontSize: 14, color: darkColors.onRed }}>Add yours</Txt>
                 </View>
               </View>
             </Press>
+</Dark>
           </Appear>
         </View>
 
@@ -92,7 +97,7 @@ export default function Discover() {
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingTop: 12 }}>
           {MOODS.map((m) => (
-            <Press key={m} accessibilityRole="button" accessibilityState={{ selected: mood === m }} onPress={() => setMood(m)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: mood === m ? color.paper : 'rgba(255,255,255,0.08)', justifyContent: 'center' }}>
+            <Press key={m} accessibilityRole="button" accessibilityState={{ selected: mood === m }} onPress={() => setMood(m)} style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: mood === m ? color.paper : color.w(0.08), justifyContent: 'center' }}>
               <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: mood === m ? color.ink : color.ash }}>{m}</Txt>
             </Press>
           ))}
@@ -103,7 +108,8 @@ export default function Discover() {
             const last = path[path.length - 1];
             return (
               <Appear key={c.id} y={14} delay={k * 60}>
-                <Press accessibilityRole="button" accessibilityLabel={`${c.title}, link ${path.length + 1} is open`} scaleTo={0.98} onPress={() => watch(c)} style={{ width: 220, height: 300, borderRadius: 26, overflow: 'hidden', backgroundColor: color.panel }}>
+                <Dark>
+<Press accessibilityRole="button" accessibilityLabel={`${c.title}, link ${path.length + 1} is open`} scaleTo={0.98} onPress={() => watch(c)} style={{ width: 220, height: 300, borderRadius: 26, overflow: 'hidden', backgroundColor: darkColors.panel }}>
                   {last ? <Thumb link={last} style={{ position: 'absolute', inset: 0 }} /> : null}
                   <LinearGradient colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.92)']} locations={[0.35, 1]} style={{ position: 'absolute', inset: 0 }} />
                   <GlassChip style={{ position: 'absolute', left: 12, top: 12 }}>
@@ -114,19 +120,20 @@ export default function Discover() {
                     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                       {path.slice(-4).map((l, i) => (
                         <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                          {i > 0 ? <Seam h={12} stroke="rgba(247,247,248,0.5)" /> : null}
+                          {i > 0 ? <Seam h={12} stroke={darkColors.t(0.5)} /> : null}
                           <Thumb link={l} style={{ width: 20, height: 26, borderRadius: 6 }} />
                         </View>
                       ))}
-                      <Seam h={12} stroke="rgba(247,247,248,0.5)" />
-                      <View style={{ height: 26, paddingHorizontal: 8, borderRadius: 8, backgroundColor: color.red, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                        <LinkMark width={16} first={color.paper} second={color.ink} tail={false} />
-                        <Mono size={8} c={color.paper}>{pad2(path.length + 1)}</Mono>
+                      <Seam h={12} stroke={darkColors.t(0.5)} />
+                      <View style={{ height: 26, paddingHorizontal: 8, borderRadius: 8, backgroundColor: darkColors.red, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                        <LinkMark width={16} first={darkColors.onRed} second={darkColors.night} tail={false} />
+                        <Mono size={8} c={darkColors.onRed}>{pad2(path.length + 1)}</Mono>
                       </View>
                     </View>
-                    <Mono size={8} c={color.ash}>{`${path.length} OF ${c.length} · ${new Set(path.map((l) => PEOPLE[l.author]?.city)).size} CITIES`}</Mono>
+                    <Mono size={8} c={darkColors.ash}>{`${path.length} OF ${c.length} · ${new Set(path.map((l) => PEOPLE[l.author]?.city)).size} CITIES`}</Mono>
                   </View>
                 </Press>
+</Dark>
               </Appear>
             );
           })}
@@ -139,15 +146,17 @@ export default function Discover() {
         <View style={{ marginTop: 12, paddingHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {WAYS.map((w, k) => (
             <Appear key={w.href} y={12} delay={k * 40} style={{ width: '48.8%' }}>
-              <Press accessibilityRole="button" accessibilityLabel={w.title} scaleTo={0.97} onPress={() => router.push(w.href as never)} style={{ height: 168, borderRadius: 24, overflow: 'hidden', backgroundColor: color.panel }}>
+              <Dark>
+<Press accessibilityRole="button" accessibilityLabel={w.title} scaleTo={0.97} onPress={() => router.push(w.href as never)} style={{ height: 168, borderRadius: 24, overflow: 'hidden', backgroundColor: darkColors.panel }}>
                 <Still id={w.still} style={{ position: 'absolute', inset: 0 }} />
                 <LinearGradient colors={['rgba(21,20,25,0.2)', 'rgba(21,20,25,0.92)']} style={{ position: 'absolute', inset: 0 }} />
-                <View style={{ position: 'absolute', left: 12, top: 12, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(247,247,248,0.14)', alignItems: 'center', justifyContent: 'center' }}>{w.icon}</View>
+                <View style={{ position: 'absolute', left: 12, top: 12, width: 34, height: 34, borderRadius: 17, backgroundColor: darkColors.t(0.14), alignItems: 'center', justifyContent: 'center' }}>{w.icon}</View>
                 <View style={{ position: 'absolute', left: 12, right: 12, bottom: 12, gap: 3 }}>
                   <Txt style={{ fontFamily: font.black, fontSize: 17, letterSpacing: -0.3 }}>{w.title}</Txt>
-                  <Txt style={{ fontFamily: font.semibold, fontSize: 11.5, lineHeight: 15, color: color.ash }}>{w.line}</Txt>
+                  <Txt style={{ fontFamily: font.semibold, fontSize: 11.5, lineHeight: 15, color: darkColors.ash }}>{w.line}</Txt>
                 </View>
               </Press>
+</Dark>
             </Appear>
           ))}
         </View>
@@ -169,7 +178,7 @@ export default function Discover() {
                     <Mono size={8} numberOfLines={1}>{`${p.city} · ${localTime(p.city, Date.now())}`}</Mono>
                   </View>
                 </Press>
-                <Press accessibilityRole="button" onPress={() => repo.toggleFollowPerson(id)} style={{ height: 32, borderRadius: 16, backgroundColor: following ? 'rgba(255,255,255,0.08)' : color.paper, alignItems: 'center', justifyContent: 'center' }}>
+                <Press accessibilityRole="button" onPress={() => repo.toggleFollowPerson(id)} style={{ height: 32, borderRadius: 16, backgroundColor: following ? color.w(0.08) : color.paper, alignItems: 'center', justifyContent: 'center' }}>
                   <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: following ? color.ash : color.ink }}>{following ? 'Following' : 'Follow'}</Txt>
                 </Press>
               </Glass>

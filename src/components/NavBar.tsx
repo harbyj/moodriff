@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSnapshot } from '@/data/store';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 import { Glass } from './Glass';
 import { IconChat, IconPlus, IconSearch, IconWatch, IconYou } from './Icons';
 import { Press } from './Press';
@@ -29,7 +30,19 @@ const TABS = [
  * Floating glass tab bar, detached from the edge so footage runs underneath.
  * The red key beside it always means "join in": start a chain or catch a link.
  */
-export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
+export function NavBar(props: BottomTabBarProps) {
+  // Over Watch's footage the bar stays dark; elsewhere it follows the theme.
+  return props.state.routes[props.state.index]?.name === 'index' ? (
+    <Dark>
+      <Bar {...props} />
+    </Dark>
+  ) : (
+    <Bar {...props} />
+  );
+}
+
+function Bar({ state, navigateToTab }: BottomTabBarProps) {
+  const color = useColors();
   const current = state.routes[state.index]?.name;
   const insets = useSafeAreaInsets();
   const snap = useSnapshot();
@@ -42,7 +55,7 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
       <Glass radius={NAV_H / 2} intensity={45} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5, gap: 2 }}>
         {TABS.map(({ route, label, Icon }) => {
           const on = current === route;
-          const c = on ? color.paper : 'rgba(247,247,248,0.66)';
+          const c = on ? color.paper : color.t(0.66);
           const dot = (route === 'you' && unread) || (route === 'inbox' && chats > 0);
           return (
             <Press
@@ -54,7 +67,7 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
                 const r = state.routes.find((x) => x.name === route);
                 if (!on && r) navigateToTab(r.key);
               }}
-              style={{ flex: 1, height: 52, borderRadius: 26, backgroundColor: on ? 'rgba(255,255,255,0.16)' : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+              style={{ flex: 1, height: 52, borderRadius: 26, backgroundColor: on ? color.w(0.16) : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
               <View>
                 <Icon c={c} size={22} />
                 {dot ? <View style={{ position: 'absolute', top: -1, right: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: color.red, borderWidth: 1.5, borderColor: '#2A2930' }} /> : null}
@@ -70,7 +83,7 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
         hapticOn="thud"
         onPress={() => router.push('/start')}
         style={{ width: NAV_H, height: NAV_H, borderRadius: NAV_H / 2, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center', shadowColor: color.red, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.4)' }} />
+        <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 1, height: 1, backgroundColor: color.w(0.4) }} />
         <IconPlus c={color.paper} size={26} w={2.6} />
       </Press>
     </View>

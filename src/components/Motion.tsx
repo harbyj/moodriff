@@ -1,3 +1,4 @@
+import { useColors } from '@/theme/colors';
 import { Children, useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -18,7 +19,8 @@ export function Stagger({ children, step = 25, y = 12, start = 0 }: { children: 
 }
 
 /** A progress bar whose fill eases to its new value. */
-export function Grow({ value, height = 8, fill, track = 'rgba(255,255,255,0.08)', style }: { value: number; height?: number; fill: string; track?: string; style?: StyleProp<ViewStyle> }) {
+export function Grow({ value, height = 8, fill, track, style }: { value: number; height?: number; fill: string; track?: string; style?: StyleProp<ViewStyle> }) {
+  const color = useColors();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const a = Animated.timing(v, { toValue: Math.max(0, Math.min(1, value)), duration: reduced() ? 0 : 600, easing: curve.out, useNativeDriver: true });
@@ -27,7 +29,7 @@ export function Grow({ value, height = 8, fill, track = 'rgba(255,255,255,0.08)'
   }, [value, v]);
   // scaleX from the left edge runs on the native driver (width would not).
   return (
-    <View style={[{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }, style]}>
+    <View style={[{ height, borderRadius: height / 2, backgroundColor: track ?? color.w(0.08), overflow: 'hidden' }, style]}>
       <Animated.View style={{ height, width: '100%', backgroundColor: fill, transformOrigin: 'left', transform: [{ scaleX: v }] }} />
     </View>
   );
@@ -122,6 +124,7 @@ export function Swap({ k, children, style, y = 8 }: { k: string; children: React
 
 /** Shimmering placeholder while something loads. */
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
+  const color = useColors();
   const r = useReducedMotion();
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -135,5 +138,5 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
     loop.start();
     return () => loop.stop();
   }, [t, r]);
-  return <Animated.View style={[{ backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: 12, opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }, style]} />;
+  return <Animated.View style={[{ backgroundColor: color.w(0.08), borderRadius: 12, opacity: t.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }, style]} />;
 }

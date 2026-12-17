@@ -13,6 +13,7 @@ import { FRIENDS, PEOPLE } from '@/data/mock';
 import { pathOf, useRepo, useSnapshot } from '@/data/store';
 import type { Conversation } from '@/data/types';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 const ago = (t: number) => {
   const m = Math.max(1, Math.round((Date.now() - t) / 60000));
@@ -21,6 +22,7 @@ const ago = (t: number) => {
 
 /** Inbox: crew chats for the chains you're in, then people. */
 export default function Inbox() {
+  const color = useColors();
   const snap = useSnapshot();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
@@ -36,7 +38,7 @@ export default function Inbox() {
     const title = chain ? chain.title : PEOPLE[c.with!]?.name;
     const preview = m ? (m.author === 'system' ? m.text : `${m.author === 'you' ? 'You' : PEOPLE[m.author]?.name}: ${m.text}`) : 'Say hello';
     return (
-      <Press key={c.id} accessibilityRole="button" scaleTo={0.985} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: k < all.length - 1 ? 1 : 0, borderBottomColor: 'rgba(255,255,255,0.07)' }}>
+      <Press key={c.id} accessibilityRole="button" scaleTo={0.985} onPress={() => router.push({ pathname: '/chat/[id]', params: { id: c.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: k < all.length - 1 ? 1 : 0, borderBottomColor: color.w(0.07) }}>
         {chain ? (
           <Thumb link={pathOf(chain)[pathOf(chain).length - 1] ?? chain.links[0]} style={{ width: 46, height: 46, borderRadius: 15 }} />
         ) : (
@@ -50,7 +52,7 @@ export default function Inbox() {
           <Mono size={9}>{m ? ago(m.at) : ''}</Mono>
           {c.unread ? (
             <View style={{ minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt style={{ fontFamily: font.heavy, fontSize: 10, color: color.paper }}>{c.unread}</Txt>
+              <Txt style={{ fontFamily: font.heavy, fontSize: 10, color: color.onRed }}>{c.unread}</Txt>
             </View>
           ) : null}
         </View>

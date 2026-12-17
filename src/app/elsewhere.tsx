@@ -1,3 +1,4 @@
+import { darkColors } from '@/theme/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -15,6 +16,7 @@ import { localTime } from '@/lib/cities';
 import { extras, useExtras } from '@/lib/extras';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 const STILL: Record<string, string> = { kenji: 'dw-kenji', sofia: 'wn-sofia', ada: 'rc-ada', elif: 'wn-elif', lucas: 'dw-lucas' };
 
@@ -82,7 +84,8 @@ export default function Elsewhere() {
   );
 }
 
-function Side({ label, sub, done, reveal, children }: { label: string; sub: string; done: boolean; reveal: boolean; children?: ReactNode }) {
+function SideBody({ label, sub, done, reveal, children }: { label: string; sub: string; done: boolean; reveal: boolean; children?: ReactNode }) {
+  const color = darkColors;
   return (
     <View style={{ flex: 1, borderRadius: 24, overflow: 'hidden', backgroundColor: color.panel }}>
       {children}
@@ -108,3 +111,12 @@ function Side({ label, sub, done, reveal, children }: { label: string; sub: stri
   );
 }
 
+
+/** Sits on footage: always dark. */
+function Side(props: Parameters<typeof SideBody>[0]) {
+  return (
+    <Dark>
+      <SideBody {...props} />
+    </Dark>
+  );
+}

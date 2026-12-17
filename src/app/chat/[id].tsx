@@ -16,12 +16,14 @@ import { pathOf, useRepo, useSnapshot } from '@/data/store';
 import type { Chain, Conversation, Message } from '@/data/types';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /**
  * A conversation. Chain chats are the talk around one chain: every catch
  * lands in the stream as a link, so the chat and the chain read as one thing.
  */
 export default function Chat() {
+  const color = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const snap = useSnapshot();
   const repo = useRepo();
@@ -65,7 +67,7 @@ export default function Chat() {
           placeholderTextColor={color.smoke}
           selectionColor={color.red}
           multiline
-          style={{ flex: 1, maxHeight: 110, minHeight: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.07)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: color.paper, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontFamily: font.semibold, fontSize: 15 }}
+          style={{ flex: 1, maxHeight: 110, minHeight: 46, borderRadius: 23, backgroundColor: color.w(0.07), borderWidth: 1, borderColor: color.w(0.1), color: color.paper, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontFamily: font.semibold, fontSize: 15 }}
         />
         <Press
           accessibilityRole="button"
@@ -81,6 +83,7 @@ export default function Chat() {
 }
 
 function Header({ conv, chain, top }: { conv: Conversation; chain?: Chain; top: number }) {
+  const color = useColors();
   const path = chain ? pathOf(chain) : [];
   const people = chain ? [...new Set(chain.links.map((l) => l.author))] : [];
   const p = conv.with ? PEOPLE[conv.with] : undefined;
@@ -136,6 +139,7 @@ function Header({ conv, chain, top }: { conv: Conversation; chain?: Chain; top: 
 }
 
 function Bubble({ m, chain, group, showName }: { m: Message; chain?: Chain; group: boolean; showName: boolean }) {
+  const color = useColors();
   const snap = useSnapshot();
   const linkChain = m.linkId ? (chain ?? snap.chains.find((c) => c.links.some((l) => l.id === m.linkId))) : undefined;
   const link = linkChain?.links.find((l) => l.id === m.linkId);
@@ -143,7 +147,7 @@ function Bubble({ m, chain, group, showName }: { m: Message; chain?: Chain; grou
   if (m.author === 'system') {
     return (
       <Appear y={6} style={{ alignItems: 'center', marginVertical: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12, paddingLeft: link ? 4 : 12, height: link ? 54 : 30, borderRadius: link ? 16 : 15, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 12, paddingLeft: link ? 4 : 12, height: link ? 54 : 30, borderRadius: link ? 16 : 15, backgroundColor: color.w(0.05), borderWidth: 1, borderColor: color.w(0.08) }}>
           {link ? (
             <Thumb link={link} style={{ width: 34, height: 44, borderRadius: 10 }} />
           ) : null}
@@ -170,7 +174,7 @@ function Bubble({ m, chain, group, showName }: { m: Message; chain?: Chain; grou
       ) : null}
       <View style={{ maxWidth: '76%', gap: 3 }}>
         {!mine && group && showName ? <Mono size={8} style={{ marginLeft: 4 }}>{`${p?.name} · ${p?.city}`}</Mono> : null}
-        <View style={{ paddingHorizontal: 15, paddingVertical: 10, borderRadius: 22, borderBottomRightRadius: mine ? 8 : 22, borderBottomLeftRadius: mine ? 22 : 8, backgroundColor: mine ? color.paper : 'rgba(255,255,255,0.09)' }}>
+        <View style={{ paddingHorizontal: 15, paddingVertical: 10, borderRadius: 22, borderBottomRightRadius: mine ? 8 : 22, borderBottomLeftRadius: mine ? 22 : 8, backgroundColor: mine ? color.paper : color.w(0.09) }}>
           <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: mine ? color.ink : color.paper }}>{m.text}</Txt>
         </View>
       </View>

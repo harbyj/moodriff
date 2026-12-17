@@ -12,9 +12,11 @@ import { PEOPLE } from '@/data/mock';
 import { extras, useExtras } from '@/lib/extras';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /** Social experiments: everyone works towards one shared goal. */
 export default function Experiment() {
+  const color = useColors();
   const ex = useExtras();
   const story = ex.experiments[0];
   const doors = ex.experiments[1];
@@ -56,9 +58,9 @@ export default function Experiment() {
           </Pop>
           <Mono size={8}>{story.rule}</Mono>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TextInput value={word} onChangeText={setWord} onSubmitEditing={add} maxLength={24} placeholder={myTurn ? 'Your one word' : 'Wait for the next person'} placeholderTextColor={color.dim} editable={myTurn} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.bold, fontSize: 15 }} />
-            <Press accessibilityRole="button" accessibilityLabel="Add word" onPress={add} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: myTurn && word.trim() ? color.red : 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
-              <IconSend c={color.paper} />
+            <TextInput value={word} onChangeText={setWord} onSubmitEditing={add} maxLength={24} placeholder={myTurn ? 'Your one word' : 'Wait for the next person'} placeholderTextColor={color.dim} editable={myTurn} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: color.w(0.08), color: color.paper, fontFamily: font.bold, fontSize: 15 }} />
+            <Press accessibilityRole="button" accessibilityLabel="Add word" onPress={add} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: myTurn && word.trim() ? color.red : color.w(0.08), alignItems: 'center', justifyContent: 'center' }}>
+              <IconSend c={color.onRed} />
             </Press>
           </View>
           <Bar n={story.words.length} goal={story.goal} />
@@ -69,7 +71,7 @@ export default function Experiment() {
           <Txt v="body">{doors.rule}</Txt>
           <Bar n={doors.words.length} goal={doors.goal} />
           <Press accessibilityRole="button" onPress={() => { extras.addWord(doors.id, 'door'); toast('Your door is number ' + (doors.words.length + 1)); }} style={{ height: 44, borderRadius: 22, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt style={{ fontFamily: font.black, fontSize: 15, color: color.paper }}>Add a door</Txt>
+            <Txt style={{ fontFamily: font.black, fontSize: 15, color: color.onRed }}>Add a door</Txt>
           </Press>
         </Group>
       </Section>
@@ -78,6 +80,7 @@ export default function Experiment() {
 }
 
 function Bar({ n, goal }: { n: number; goal: number }) {
+  const color = useColors();
   return (
     <View style={{ gap: 6 }}>
       <Grow value={n / goal} fill={color.paper} />

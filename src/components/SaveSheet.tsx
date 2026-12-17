@@ -12,6 +12,7 @@ import type { Chain, Link } from '@/data/types';
 import { saveToPhotos } from '@/lib/save';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 const chainUrl = (c: Chain) => `https://moodriff.app/c/${c.id}`;
 
@@ -34,6 +35,7 @@ export function SaveSheet({
   index: number;
   onFrame: () => void;
 }) {
+  const color = useColors();
   const [busy, setBusy] = useState<string | null>(null);
   const link = path[index];
   const who = link ? PEOPLE[link.author] : undefined;

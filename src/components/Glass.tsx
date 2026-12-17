@@ -4,6 +4,7 @@ import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 
 import { reduced } from '@/lib/motion';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 import { Press } from './Press';
 import { Txt } from './Txt';
 
@@ -28,12 +29,14 @@ export function Glass({
   tone?: 'dark' | 'light' | 'solid';
   intensity?: number;
 }) {
-  const wash = tone === 'light' ? 'rgba(255,255,255,0.14)' : tone === 'solid' ? 'rgba(40,39,46,0.72)' : 'rgba(28,27,33,0.36)';
+  const color = useColors();
+  const g = color.glass;
+  const wash = tone === 'light' ? g.light : tone === 'solid' ? g.solid : g.dark;
   return (
-    <View style={[{ isolation: 'isolate', borderRadius: radius, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: tone === 'light' ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.13)' }, style]}>
-      {intensity > 0 ? <BlurView intensity={intensity} tint="dark" style={[StyleSheet.absoluteFill, BEHIND]} pointerEvents="none" /> : null}
+    <View style={[{ isolation: 'isolate', borderRadius: radius, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: tone === 'light' ? g.edgeLight : g.edge }, style]}>
+      {intensity > 0 ? <BlurView intensity={intensity} tint={g.tint} style={[StyleSheet.absoluteFill, BEHIND]} pointerEvents="none" /> : null}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, BEHIND, { backgroundColor: wash }]} />
-      <View pointerEvents="none" style={[BEHIND, { position: 'absolute', left: radius / 2, right: radius / 2, top: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.16)' }]} />
+      <View pointerEvents="none" style={[BEHIND, { position: 'absolute', left: radius / 2, right: radius / 2, top: 0, height: 1, backgroundColor: g.highlight }]} />
       {children}
     </View>
   );
@@ -66,6 +69,7 @@ export function Segmented<T extends string>({
   tone?: 'dark' | 'solid';
   stretch?: boolean;
 }) {
+  const color = useColors();
   const [frames, setFrames] = useState<Record<string, { x: number; w: number }>>({});
   const x = useRef(new Animated.Value(0)).current;
   const placed = useRef(false);
@@ -85,7 +89,7 @@ export function Segmented<T extends string>({
       {f ? (
         <Animated.View
           pointerEvents="none"
-          style={{ position: 'absolute', top: 4, left: 0, height: height - 8, borderRadius: (height - 8) / 2, backgroundColor: 'rgba(255,255,255,0.2)', width: f.w, transform: [{ translateX: x }] }}
+          style={{ position: 'absolute', top: 4, left: 0, height: height - 8, borderRadius: (height - 8) / 2, backgroundColor: color.w(0.2), width: f.w, transform: [{ translateX: x }] }}
         />
       ) : null}
       {items.map((it) => {
@@ -101,7 +105,7 @@ export function Segmented<T extends string>({
               setFrames((p) => (p[it.key]?.x === lx && p[it.key]?.w === width ? p : { ...p, [it.key]: { x: lx, w: width } }));
             }}
             style={{ flex: stretch ? 1 : undefined, height: height - 8, paddingHorizontal: 14, borderRadius: (height - 8) / 2, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt style={{ fontFamily: on ? font.heavy : font.bold, fontSize: 13, color: on ? color.paper : 'rgba(247,247,248,0.68)' }}>{it.label}</Txt>
+            <Txt style={{ fontFamily: on ? font.heavy : font.bold, fontSize: 13, color: on ? color.paper : color.t(0.68) }}>{it.label}</Txt>
           </Press>
         );
       })}
@@ -113,7 +117,7 @@ export function Segmented<T extends string>({
 export function GlassChip({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     // Small tags skip the live blur (cheap tint only): fewer blur layers over moving video.
-    <Glass tone="light" intensity={0} radius={12} style={[{ backgroundColor: 'rgba(40,39,46,0.55)', height: 24, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }, style]}>
+    <Glass tone="light" intensity={0} radius={12} style={[{ backgroundColor: useColors().glass.chip, height: 24, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }, style]}>
       {children}
     </Glass>
   );

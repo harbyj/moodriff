@@ -15,6 +15,7 @@ const now = Date.now();
 const uid = (p: string) => `${p}-${Math.random().toString(36).slice(2, 8)}`;
 
 export type Settings = {
+  theme: 'system' | 'light' | 'dark';
   notify: { catches: boolean; passes: boolean; comments: boolean; follows: boolean; daily: boolean; circles: boolean; capsules: boolean };
   quietHours: boolean;
   privateAccount: boolean;
@@ -72,6 +73,7 @@ let s: Extras = {
   saved: { 'red-cup': true },
   vibe: null,
   settings: {
+    theme: 'system',
     notify: { catches: true, passes: true, comments: true, follows: true, daily: true, circles: true, capsules: true },
     quietHours: true,
     privateAccount: false,

@@ -15,12 +15,14 @@ import { PEOPLE } from '@/data/mock';
 import { countdown, extras, useExtras, type Capsule } from '@/lib/extras';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 const WHEN: Record<string, number> = { week: 7, month: 30, year: 365 };
 const PICK = ['you-standin', 'rc-noor', 'rc-mateo', 'rc-sam', 'red-cup-later-yuna', 'dw-kenji'];
 
 /** Time Capsules: seal links and a note, choose who opens it and when. */
 export default function Capsules() {
+  const color = useColors();
   const ex = useExtras();
   const now = useTick(1000);
   const [make, setMake] = useState(false);
@@ -55,7 +57,7 @@ export default function Capsules() {
                   ) : ready ? (
                     <Breathe amount={0.06} period={1300} style={{ alignSelf: 'flex-start' }}>
                       <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: color.red, justifyContent: 'center' }}>
-                        <Mono size={8} c={color.paper}>READY TO OPEN</Mono>
+                        <Mono size={8} c={color.onRed}>READY TO OPEN</Mono>
                       </View>
                     </Breathe>
                   ) : (
@@ -135,7 +137,7 @@ export default function Capsules() {
   );
 }
 
-const inputStyle = { height: 48, borderRadius: 16, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.bold, fontSize: 15 } as const;
+const inputStyle = { height: 48, borderRadius: 16, paddingHorizontal: 14, backgroundColor: color.w(0.08), color: color.paper, fontFamily: font.bold, fontSize: 15 } as const;
 
 /** Nudge the screen to re-read capsules that have just become ready. */
 function Ticker() {

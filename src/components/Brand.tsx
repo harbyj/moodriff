@@ -1,3 +1,4 @@
+import { useColors } from '@/theme/colors';
 import { View } from 'react-native';
 import Svg, { ClipPath, Defs, Path, Rect } from 'react-native-svg';
 
@@ -9,7 +10,7 @@ let n = 0;
 /** Two interlocked stadium links. The first link is drawn over the second at the top seam. */
 export function LinkMark({
   width,
-  first = color.paper,
+  first,
   second = color.red,
   tail = true,
 }: {
@@ -18,6 +19,8 @@ export function LinkMark({
   second?: string;
   tail?: boolean;
 }) {
+  const themed = useColors();
+  first = first ?? themed.paper;
   const id = `lk${(n = (n + 1) % 100000)}`;
   const h = (width * 60) / 114;
   return (
@@ -36,7 +39,9 @@ export function LinkMark({
 }
 
 /** Lowercase "moodriff" wordmark: the "oo" are the two links. */
-export function Wordmark({ size = 24, tint = color.paper, red = color.red }: { size?: number; tint?: string; red?: string }) {
+export function Wordmark({ size = 24, tint, red = color.red }: { size?: number; tint?: string; red?: string }) {
+  const themed = useColors();
+  tint = tint ?? themed.paper;
   const k = size / 160;
   const w = 163 * k;
   return (

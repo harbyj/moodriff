@@ -21,6 +21,7 @@ import { PEOPLE, SCENES } from '@/data/mock';
 import { linkById, pad2, pathOf, useChain, useRepo } from '@/data/store';
 import type { Media } from '@/data/types';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 const MIN = 2;
 const MAX = 6;
@@ -31,7 +32,8 @@ type Phase = 'idle' | 'rec' | 'done';
  * Your turn. The last frame of the previous link sits over the live camera as
  * a ghost, so you can line up the catch. 2 to 6 seconds.
  */
-export default function Camera() {
+function CameraScreen() {
+  const color = useColors();
   const { chainId, parentId, draft } = useLocalSearchParams<{ chainId: string; parentId: string; draft?: string }>();
   const fromDraft = draft ? extras.get().drafts.find((d) => d.id === draft) : undefined;
   const [caption, setCaption] = useState(fromDraft?.caption ?? '');
@@ -215,10 +217,10 @@ export default function Camera() {
         {!done ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             {[33.3, 66.6].map((p) => (
-              <View key={`v${p}`} style={{ position: 'absolute', top: 0, bottom: 0, left: `${p}%`, width: StyleSheet.hairlineWidth, backgroundColor: 'rgba(247,247,248,0.18)' }} />
+              <View key={`v${p}`} style={{ position: 'absolute', top: 0, bottom: 0, left: `${p}%`, width: StyleSheet.hairlineWidth, backgroundColor: color.t(0.18) }} />
             ))}
             {[33.3, 66.6].map((p) => (
-              <View key={`h${p}`} style={{ position: 'absolute', left: 0, right: 0, top: `${p}%`, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(247,247,248,0.18)' }} />
+              <View key={`h${p}`} style={{ position: 'absolute', left: 0, right: 0, top: `${p}%`, height: StyleSheet.hairlineWidth, backgroundColor: color.t(0.18) }} />
             ))}
           </View>
         ) : null}
@@ -271,7 +273,7 @@ export default function Camera() {
           <RoundButton kind="close" label="Close camera" onPress={() => router.back()} />
           <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(21,20,25,0.7)', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: rec ? color.red : color.smoke }, tallyStyle]} />
-            <Mono c={color.paper} size={11}>{tc}</Mono>
+            <Mono c={color.onRed} size={11}>{tc}</Mono>
           </View>
           {parent && !done ? (
             <Press
@@ -279,9 +281,9 @@ export default function Camera() {
               accessibilityState={{ checked: ghost }}
               accessibilityLabel="Ghost of the last frame"
               onPress={() => setGhost(!ghost)}
-              style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: ghost ? color.red : 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(28,27,33,0.55)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <IconGhost c={ghost ? color.paper : color.ash} />
-              <Txt style={{ fontFamily: font.bold, fontSize: 12, color: ghost ? color.paper : color.ash }}>{`Ghost ${ghost ? 'on' : 'off'}`}</Txt>
+              style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: ghost ? color.red : color.w(0.16), backgroundColor: 'rgba(28,27,33,0.55)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <IconGhost c={ghost ? color.onRed : color.ash} />
+              <Txt style={{ fontFamily: font.bold, fontSize: 12, color: ghost ? color.onRed : color.ash }}>{`Ghost ${ghost ? 'on' : 'off'}`}</Txt>
             </Press>
           ) : (
             <View style={{ width: 44 }} />
@@ -307,7 +309,7 @@ export default function Camera() {
             maxLength={80}
             placeholder="Add a caption (optional)"
             placeholderTextColor={color.dim}
-            style={{ marginTop: 10, height: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.semibold, fontSize: 14 }}
+            style={{ marginTop: 10, height: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: color.w(0.08), color: color.paper, fontFamily: font.semibold, fontSize: 14 }}
           />
         ) : null}
         <View style={{ marginTop: 12, height: 24, flexDirection: 'row', alignItems: 'center' }}>
@@ -319,7 +321,7 @@ export default function Camera() {
               <Seam />
             </>
           ) : null}
-          <View style={{ flex: 1, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)', overflow: 'hidden' }}>
+          <View style={{ flex: 1, height: 24, borderRadius: 12, backgroundColor: color.w(0.1), overflow: 'hidden' }}>
             <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color.red }, bar]} />
             <View style={{ position: 'absolute', left: `${(MIN / MAX) * 100}%`, top: 0, bottom: 0, width: 1, backgroundColor: color.smoke, opacity: 0.7 }} />
             <Txt style={[styles.tick, { left: `${(MIN / MAX) * 100}%`, paddingLeft: 4 }]}>2S</Txt>
@@ -330,11 +332,11 @@ export default function Camera() {
         <View style={{ flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ width: 96 }}>
             {done ? (
-              <Press accessibilityRole="button" onPress={saveDraft} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)', justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Press accessibilityRole="button" onPress={saveDraft} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: color.w(0.1), justifyContent: 'center', alignSelf: 'flex-start' }}>
                 <Txt style={{ fontFamily: font.bold, fontSize: 13, color: color.paper }}>Save draft</Txt>
               </Press>
             ) : !rec ? (
-              <Press accessibilityRole="button" accessibilityLabel="Upload from your library" onPress={fromLibrary} style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' }}>
+              <Press accessibilityRole="button" accessibilityLabel="Upload from your library" onPress={fromLibrary} style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: color.w(0.16), alignItems: 'center', justifyContent: 'center', backgroundColor: color.w(0.08) }}>
                 <IconUpload c={color.paper} />
                 <Mono size={7} c={color.ash} style={{ marginTop: 2 }}>UPLOAD</Mono>
               </Press>
@@ -357,7 +359,7 @@ export default function Camera() {
                 </Press>
               </Appear>
             ) : granted ? (
-              <Press accessibilityLabel="Flip camera" onPress={() => setFacing(facing === 'back' ? 'front' : 'back')} disabled={rec} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+              <Press accessibilityLabel="Flip camera" onPress={() => setFacing(facing === 'back' ? 'front' : 'back')} disabled={rec} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: color.w(0.1), borderWidth: 1, borderColor: color.w(0.14), alignItems: 'center', justifyContent: 'center' }}>
                 <IconFlip c={color.paper} />
               </Press>
             ) : null}
@@ -369,6 +371,7 @@ export default function Camera() {
 }
 
 function Corner({ style }: { style: object }) {
+  const color = useColors();
   return <View style={[{ position: 'absolute', width: 22, height: 22, borderColor: color.red }, style]} />;
 }
 
@@ -384,3 +387,12 @@ const styles = StyleSheet.create({
   tag: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(21,20,25,0.7)' },
   tick: { position: 'absolute', top: 6, fontFamily: font.mono, fontSize: 8, color: color.smoke },
 });
+
+/** Always dark: this screen sits on footage. */
+export default function Camera() {
+  return (
+    <Dark>
+      <CameraScreen />
+    </Dark>
+  );
+}

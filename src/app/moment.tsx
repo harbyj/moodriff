@@ -1,3 +1,4 @@
+import { darkColors } from '@/theme/tokens';
 import { View } from 'react-native';
 import { Breathe, Pop } from '@/components/Motion';
 
@@ -13,6 +14,7 @@ import { localTime } from '@/lib/cities';
 import { countdown, extras, useExtras } from '@/lib/extras';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 const FRAMES = ['red-cup-later-yuna', 'dw-kenji', 'wn-priya', 'rc-noor', 'wn-elif', 'rc-ada', 'red-cup-later-amara', 'rc-jonas', 'rc-sam', 'dw-lucas', 'wn-sofia', 'rc-mateo'];
 
@@ -21,6 +23,7 @@ const FRAMES = ['red-cup-later-yuna', 'dw-kenji', 'wn-priya', 'rc-noor', 'wn-eli
  * Noon in one city, midnight in another, stitched into one montage.
  */
 export default function Moment() {
+  const color = useColors();
   const ex = useExtras();
   const m = ex.moment;
   const now = useTick(250);
@@ -52,7 +55,7 @@ export default function Moment() {
           <Appear scale={0.6} spring>
             <Breathe amount={0.06} period={900}>
               <View style={{ height: 86, paddingHorizontal: 30, borderRadius: 43, backgroundColor: color.red, justifyContent: 'center' }}>
-                <Txt style={{ fontFamily: font.black, fontSize: 50, letterSpacing: -1.6, color: color.paper }}>NOW</Txt>
+                <Txt style={{ fontFamily: font.black, fontSize: 50, letterSpacing: -1.6, color: color.onRed }}>NOW</Txt>
               </View>
             </Breathe>
           </Appear>
@@ -63,7 +66,7 @@ export default function Moment() {
         )}
         <Mono size={9}>{m.captured ? 'YOUR SECOND IS IN THE MONTAGE' : live ? `${Math.ceil((60_000 + left) / 1000)}S LEFT TO FILM` : `${m.joined ? '4,212' : '4,211'} PEOPLE IN ${m.cities.length} CITIES WAITING`}</Mono>
         {!live && !m.captured ? (
-          <Press accessibilityRole="button" onPress={() => extras.skipMoment()} style={{ marginTop: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Press accessibilityRole="button" onPress={() => extras.skipMoment()} style={{ marginTop: 6, height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: color.w(0.07), flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <IconFastForward size={12} c={color.ash} />
             <Mono c={color.ash} size={8}>PROTOTYPE · SKIP TO 8 SECONDS BEFORE</Mono>
           </Press>
@@ -99,7 +102,8 @@ export default function Moment() {
   );
 }
 
-function Tile({ id, city, at }: { id: string; city: string; at: number }) {
+function TileBody({ id, city, at }: { id: string; city: string; at: number }) {
+  const color = darkColors;
   return (
     <View style={{ width: '100%', aspectRatio: 0.75, borderRadius: 12, overflow: 'hidden' }}>
       <Still id={id} style={{ position: 'absolute', inset: 0 }} />
@@ -107,5 +111,14 @@ function Tile({ id, city, at }: { id: string; city: string; at: number }) {
         <Mono size={7} c={color.paper}>{`${city} ${localTime(city, at)}`}</Mono>
       </View>
     </View>
+  );
+}
+
+/** Sits on footage: always dark. */
+function Tile(props: Parameters<typeof TileBody>[0]) {
+  return (
+    <Dark>
+      <TileBody {...props} />
+    </Dark>
   );
 }

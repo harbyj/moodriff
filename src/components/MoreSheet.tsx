@@ -7,9 +7,11 @@ import { PEOPLE } from '@/data/mock';
 import type { Chain, Conversation } from '@/data/types';
 import { toast, uiStore, useUI } from '@/lib/ui';
 import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /** The "more" menu on a chain: crew chat, sound, not interested, report. */
 export function MoreSheet({ visible, onClose, chain, chat, following }: { visible: boolean; onClose: () => void; chain: Chain; chat?: Conversation; following?: boolean }) {
+  const color = useColors();
   const ui = useUI();
   const crew = new Set(chain.links.map((l) => l.author));
   const inCrew = crew.has('you');

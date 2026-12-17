@@ -16,9 +16,11 @@ import { childrenOf, pathOf, timecode, useChain } from '@/data/store';
 import type { Link } from '@/data/types';
 import { uiStore, useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 /** Where a chain splits: The Cut and every other take, on two tracks. */
-export default function Takes() {
+function TakesScreen() {
+  const color = useColors();
   const { chainId, after } = useLocalSearchParams<{ chainId: string; after: string }>();
   const chain = useChain(chainId);
   const ui = useUI();
@@ -78,7 +80,7 @@ export default function Takes() {
               return (
                 <Animated.View
                   key={o.id}
-                  style={{ position: 'absolute', left: 0, top: k * 14, height: 12, width: `${w}%`, borderRadius: 3, backgroundColor: pick === o.id ? color.paper : 'rgba(255,255,255,0.12)' }}
+                  style={{ position: 'absolute', left: 0, top: k * 14, height: 12, width: `${w}%`, borderRadius: 3, backgroundColor: pick === o.id ? color.paper : color.w(0.12) }}
                 />
               );
             })}
@@ -94,6 +96,7 @@ export default function Takes() {
 }
 
 function TakeCard({ chainId, link, cut, on, onPress, starter }: { chainId: string; link: Link; cut: boolean; on: boolean; onPress: () => void; index: number; starter: string }) {
+  const color = useColors();
   const chain = useChain(chainId)!;
   const p = PEOPLE[link.author];
   const after = pathOf(chain, cut ? undefined : link.id);
@@ -106,7 +109,7 @@ function TakeCard({ chainId, link, cut, on, onPress, starter }: { chainId: strin
       accessibilityState={{ checked: on }}
       onPress={onPress}
       scaleTo={0.98}
-      style={{ padding: 10, borderRadius: 26, backgroundColor: on ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.05)', borderWidth: on ? 2 : 1, borderColor: on ? color.paper : 'rgba(255,255,255,0.08)', flexDirection: 'row', gap: 14 }}>
+      style={{ padding: 10, borderRadius: 26, backgroundColor: on ? color.w(0.1) : color.w(0.05), borderWidth: on ? 2 : 1, borderColor: on ? color.paper : color.w(0.08), flexDirection: 'row', gap: 14 }}>
       <Thumb link={link} still={0.45} style={{ width: 92, height: 120, borderRadius: 18 }} />
       <View style={{ flex: 1, gap: 6, paddingTop: 2 }}>
         <Mono c={cut ? color.blush : color.ash} size={9}>{cut ? 'V1 · THE CUT' : 'V2 · OTHER TAKE'}</Mono>
@@ -118,5 +121,14 @@ function TakeCard({ chainId, link, cut, on, onPress, starter }: { chainId: strin
       </View>
       <Radio on={on} />
     </Press>
+  );
+}
+
+/** Always dark: this screen sits on footage. */
+export default function Takes() {
+  return (
+    <Dark>
+      <TakesScreen />
+    </Dark>
   );
 }

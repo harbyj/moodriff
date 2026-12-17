@@ -16,9 +16,11 @@ import { PEOPLE } from '@/data/mock';
 import { countdown, extras, useExtras } from '@/lib/extras';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /** One circle: today's activity, group chat and the memory album. */
 export default function CircleScreen() {
+  const color = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ex = useExtras();
   const c = ex.circles.find((x) => x.id === id);
@@ -33,7 +35,7 @@ export default function CircleScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingTop: 14 }}>
         {c.members.map((m) => (
           <Press key={m} accessibilityRole="link" onPress={() => m !== 'you' && router.push({ pathname: '/profile/[id]', params: { id: m } })} style={{ alignItems: 'center', gap: 4 }}>
-            <View style={{ borderRadius: 26, borderWidth: 2, borderColor: c.activity.done.includes(m) ? color.paper : 'rgba(255,255,255,0.12)' }}>
+            <View style={{ borderRadius: 26, borderWidth: 2, borderColor: c.activity.done.includes(m) ? color.paper : color.w(0.12) }}>
               <Avatar id={m} size={46} />
             </View>
             <Mono size={8}>{PEOPLE[m]?.name}</Mono>
@@ -93,7 +95,7 @@ export default function CircleScreen() {
             return (
               <Appear key={m.id} y={10} scale={0.97} style={{ flexDirection: mine ? 'row-reverse' : 'row', gap: 8, alignItems: 'flex-end' }}>
                 {!mine ? <Avatar id={m.author} size={28} /> : null}
-                <View style={{ maxWidth: '76%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: mine ? color.paper : 'rgba(255,255,255,0.08)' }}>
+                <View style={{ maxWidth: '76%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18, backgroundColor: mine ? color.paper : color.w(0.08) }}>
                   {!mine ? <Mono size={8} style={{ marginBottom: 2 }}>{PEOPLE[m.author]?.name}</Mono> : null}
                   <Txt style={{ fontFamily: font.semibold, fontSize: 14.5, lineHeight: 20, color: mine ? color.ink : color.paper }}>{m.text}</Txt>
                 </View>
@@ -101,7 +103,7 @@ export default function CircleScreen() {
             );
           })}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-            <TextInput value={text} onChangeText={setText} placeholder="Message the circle" placeholderTextColor={color.dim} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.semibold, fontSize: 15 }} />
+            <TextInput value={text} onChangeText={setText} placeholder="Message the circle" placeholderTextColor={color.dim} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: color.w(0.08), color: color.paper, fontFamily: font.semibold, fontSize: 15 }} />
             <Press
               accessibilityRole="button"
               accessibilityLabel="Send"
@@ -110,7 +112,7 @@ export default function CircleScreen() {
                 extras.circleSay(c.id, text.trim());
                 setText('');
               }}
-              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? color.paper : 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
+              style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? color.paper : color.w(0.08), alignItems: 'center', justifyContent: 'center' }}>
               <IconSend c={text.trim() ? color.ink : color.smoke} />
             </Press>
           </View>

@@ -16,9 +16,11 @@ import { childrenOf, pad2, useChain, useRepo } from '@/data/store';
 import type { Link } from '@/data/types';
 import { toast } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /** The starter's controls: open or close, who can join, remix rules, The Cut, removing links. */
 export default function Manage() {
+  const color = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const chain = useChain(id);
   const repo = useRepo();
@@ -41,7 +43,7 @@ export default function Manage() {
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', rowGap: 10 }}>
           {cut.map((l, i) => (
             <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {i > 0 ? <Seam h={16} stroke="rgba(247,247,248,0.5)" /> : null}
+              {i > 0 ? <Seam h={16} stroke={color.t(0.5)} /> : null}
               <Press accessibilityRole="button" accessibilityLabel={`Link ${i + 1} by ${PEOPLE[l.author]?.name}`} onPress={() => setSel(l)} style={{ width: 54, height: 76, borderRadius: 12, overflow: 'hidden', backgroundColor: color.panel }}>
                 <Thumb link={l} style={{ position: 'absolute', inset: 0 }} />
                 <Mono size={7} c={color.paper} style={{ position: 'absolute', left: 5, top: 5 }}>{pad2(i + 1)}</Mono>
@@ -50,7 +52,7 @@ export default function Manage() {
           ))}
           {cut.length < chain.length ? (
             <>
-              <Seam h={16} stroke="rgba(247,247,248,0.5)" />
+              <Seam h={16} stroke={color.t(0.5)} />
               <View style={{ width: 54, height: 76, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: chain.closed ? color.rule : color.red, alignItems: 'center', justifyContent: 'center' }}>
                 <Mono size={8} c={chain.closed ? color.dim : color.red}>{chain.closed ? 'SHUT' : pad2(cut.length + 1)}</Mono>
               </View>

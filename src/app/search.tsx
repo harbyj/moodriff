@@ -19,12 +19,14 @@ import { localTime } from '@/lib/cities';
 import { extras, useExtras } from '@/lib/extras';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 type Tab = 'top' | 'people' | 'chains' | 'cities';
 const TRENDING = ['red cup', 'endless movie', 'sunset', 'one word', 'Seoul', 'morning'];
 
 /** Search people, chains, cities and prompts. */
 export default function Search() {
+  const color = useColors();
   const insets = useSafeAreaInsets();
   const snap = useSnapshot();
   const repo = useRepo();
@@ -74,7 +76,7 @@ export default function Search() {
             <Mono size={8}>{`@${p.handle} · ${p.city} · ${localTime(p.city, Date.now())}`}</Mono>
           </View>
         </Press>
-        <Press accessibilityRole="button" onPress={() => repo.toggleFollowPerson(id)} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: f ? 'rgba(255,255,255,0.08)' : color.paper, justifyContent: 'center' }}>
+        <Press accessibilityRole="button" onPress={() => repo.toggleFollowPerson(id)} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: f ? color.w(0.08) : color.paper, justifyContent: 'center' }}>
           <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: f ? color.ash : color.ink }}>{f ? 'Following' : 'Follow'}</Txt>
         </Press>
       </View>
@@ -155,7 +157,7 @@ export default function Search() {
               <Mono size={9} style={{ paddingHorizontal: 4 }}>TRENDING NOW</Mono>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {TRENDING.map((r) => (
-                  <Press key={r} accessibilityRole="button" onPress={() => setQ(r)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.08)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Press key={r} accessibilityRole="button" onPress={() => setQ(r)} style={{ height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: color.w(0.08), flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <IconSpark size={14} c={color.ash} />
                     <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: color.ash }}>{r}</Txt>
                   </Press>
@@ -190,7 +192,7 @@ export default function Search() {
             <Txt style={{ fontFamily: font.black, fontSize: 20 }}>{`Nothing for “${q}”`}</Txt>
             <Txt v="body">Start a chain with it instead.</Txt>
             <Press accessibilityRole="button" onPress={() => router.push('/start')} style={{ marginTop: 8, height: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: color.red, justifyContent: 'center' }}>
-              <Txt style={{ fontFamily: font.black, fontSize: 15, color: color.paper }}>Start a chain</Txt>
+              <Txt style={{ fontFamily: font.black, fontSize: 15, color: color.onRed }}>Start a chain</Txt>
             </Press>
           </View>
         ) : null}

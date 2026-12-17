@@ -10,6 +10,7 @@ import type { Chain, Link } from '@/data/types';
 import { uiStore, useUI } from '@/lib/ui';
 import { useChainClock } from '@/lib/useChainClock';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 import { Seam } from './Brand';
 import { ClipStage } from './ClipStage';
 import { IconPause, IconPlay } from './Icons';
@@ -27,6 +28,7 @@ type Track = { key: string; label: string; via?: string; links: Link[]; start: n
  * on its own track from the point where it split. Tap a take to watch it.
  */
 export function EditBay({ chain }: { chain: Chain }) {
+  const color = useColors();
   const insets = useSafeAreaInsets();
   const ui = useUI();
   const via = ui.via[chain.id];
@@ -110,7 +112,7 @@ export function EditBay({ chain }: { chain: Chain }) {
                 const on = watching(tr);
                 let t = tr.start;
                 return (
-                  <View key={tr.key} style={{ height: ROW, borderRadius: 8, backgroundColor: on ? 'rgba(247,247,248,0.06)' : 'transparent' }}>
+                  <View key={tr.key} style={{ height: ROW, borderRadius: 8, backgroundColor: on ? color.t(0.06) : 'transparent' }}>
                     {k > 0 ? <View style={{ position: 'absolute', left: tr.start * PX - 6, top: -ROW / 2, width: 1, height: ROW / 2 + 8, backgroundColor: color.smoke, opacity: 0.6 }} /> : null}
                     {tr.links.map((l, i) => {
                       const x = t * PX;
@@ -125,8 +127,8 @@ export function EditBay({ chain }: { chain: Chain }) {
                             accessibilityLabel={`${p.name}, ${tr.label.toLowerCase()}`}
                             onPress={() => pick(tr, l)}
                             hapticOn={null}
-                            style={{ width: l.duration * PX - 4, height: ROW - 6, borderRadius: 6, backgroundColor: l.author === 'you' ? color.red : l.tone, paddingHorizontal: 6, justifyContent: 'center', borderWidth: playing ? 2 : 0, borderColor: color.paper }}>
-                            <Txt numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 11, color: l.author === 'you' ? color.ink : color.paper }}>{p.name}</Txt>
+                            style={{ width: l.duration * PX - 4, height: ROW - 6, borderRadius: 6, backgroundColor: l.author === 'you' ? color.red : l.tone, paddingHorizontal: 6, justifyContent: 'center', borderWidth: playing ? 2 : 0, borderColor: color.onRed }}>
+                            <Txt numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 11, color: l.author === 'you' ? color.ink : color.onRed }}>{p.name}</Txt>
                             <Mono size={7} c={l.author === 'you' ? color.ink : color.ash}>{p.city}</Mono>
                           </Press>
                         </View>

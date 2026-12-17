@@ -5,12 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic, Press } from './Press';
 import { Mono, Txt } from './Txt';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /**
  * Bottom sheet on React Native's Modal and built-in Animated, so it behaves the
  * same in Expo Go and in builds.
  */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+  const color = useColors();
   const insets = useSafeAreaInsets();
   const t = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(visible);
@@ -42,7 +44,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
           borderTopRightRadius: 34,
           backgroundColor: 'rgba(30,29,35,0.97)',
           borderTopWidth: 1,
-          borderColor: 'rgba(255,255,255,0.12)',
+          borderColor: color.w(0.12),
           transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [420, 0] }) }],
         }}>
         <View style={{ alignItems: 'center', paddingTop: 8, paddingBottom: 4 }}>
@@ -77,6 +79,7 @@ export function SheetRow({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const color = useColors();
   return (
     <Press
       accessibilityRole="button"
@@ -89,7 +92,7 @@ export function SheetRow({
       }}
       hapticOn={null}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 20, paddingVertical: 10, opacity: disabled ? 0.45 : 1 }}>
-      <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: color.w(0.07), alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
       <View style={{ flex: 1, gap: 3 }}>
         <Txt style={{ fontFamily: font.bold, fontSize: 16, color: danger ? color.blush : color.paper }}>{label}</Txt>
         {detail ? <Txt style={{ fontFamily: font.regular, fontSize: 13, lineHeight: 17, color: color.smoke }}>{detail}</Txt> : null}

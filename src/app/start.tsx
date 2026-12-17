@@ -10,6 +10,7 @@ import { Mono, Txt } from '@/components/Txt';
 import { useRepo } from '@/data/store';
 import type { Mood } from '@/data/types';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 const MOODS: Mood[] = ['Playful', 'Tender', 'Chaotic', 'Late night'];
 const DEFAULTS = {
@@ -19,6 +20,7 @@ const DEFAULTS = {
 
 /** Two decisions: what kind of thing, and the invitation. Everything else has a default. */
 export default function Start() {
+  const color = useColors();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
   const [fmt, setFmt] = useState<'chain' | 'collection'>('chain');
@@ -46,7 +48,7 @@ export default function Start() {
         </View>
         <Txt style={{ marginTop: 10, fontFamily: font.black, fontSize: 34, letterSpacing: -1.1 }}>Start something</Txt>
 
-        <View style={{ marginTop: 14, padding: 4, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.07)', flexDirection: 'row', gap: 4 }}>
+        <View style={{ marginTop: 14, padding: 4, borderRadius: 22, backgroundColor: color.w(0.07), flexDirection: 'row', gap: 4 }}>
           {(
             [
               ['chain', 'Chain', 'VIDEO · PASS IT ON'],
@@ -93,13 +95,13 @@ export default function Start() {
               placeholder={photo ? 'Something red on your street' : 'What should everyone do?'}
               placeholderTextColor={color.smoke}
               selectionColor={color.red}
-              style={{ flex: 1, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.06)', color: color.paper, paddingHorizontal: 14, paddingTop: 12, fontFamily: font.semibold, fontSize: 15, lineHeight: 20, textAlignVertical: 'top' }}
+              style={{ flex: 1, borderWidth: 1, borderColor: color.w(0.1), borderRadius: 20, backgroundColor: color.w(0.06), color: color.paper, paddingHorizontal: 14, paddingTop: 12, fontFamily: font.semibold, fontSize: 15, lineHeight: 20, textAlignVertical: 'top' }}
             />
             <Mono size={9} style={{ alignSelf: 'flex-end' }}>{`${text.length} / 80`}</Mono>
           </View>
         </View>
 
-        <View style={{ marginTop: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.06)', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ marginTop: 14, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 22, backgroundColor: color.w(0.06), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ gap: 3 }}>
             <Mono>{photo ? 'OPEN FOR' : 'LENGTH'}</Mono>
             <Txt style={{ fontFamily: font.bold, fontSize: 15 }}>{photo ? '24 hours' : `${n} links · about ${Math.round(n * 4)}s`}</Txt>
@@ -109,7 +111,7 @@ export default function Start() {
               <Stepper label="−" a11y="Fewer links" onPress={() => setN(Math.max(3, n - 1))} />
               <View style={{ flexDirection: 'row', gap: 3 }}>
                 {Array.from({ length: 12 }).map((_, k) => (
-                  <View key={k} style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: k < n ? color.paper : 'rgba(255,255,255,0.14)' }} />
+                  <View key={k} style={{ width: 4, height: 14, borderRadius: 2, backgroundColor: k < n ? color.paper : color.w(0.14) }} />
                 ))}
               </View>
               <Stepper label="+" a11y="More links" onPress={() => setN(Math.min(12, n + 1))} />
@@ -135,7 +137,7 @@ export default function Start() {
                 ['anyone', 'Anyone, right away', 'Good for big prompts. Busier, less personal.'],
               ] as const
             ).map(([k, t, s]) => (
-              <Press key={k} accessibilityRole="radio" accessibilityState={{ checked: who === k }} onPress={() => setWho(k)} scaleTo={0.985} style={{ marginTop: 8, padding: 14, borderRadius: 22, backgroundColor: who === k ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: who === k ? 'rgba(255,255,255,0.3)' : 'transparent', flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+              <Press key={k} accessibilityRole="radio" accessibilityState={{ checked: who === k }} onPress={() => setWho(k)} scaleTo={0.985} style={{ marginTop: 8, padding: 14, borderRadius: 22, backgroundColor: who === k ? color.w(0.1) : color.w(0.04), borderWidth: 1, borderColor: who === k ? color.w(0.3) : 'transparent', flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 <Radio on={who === k} />
                 <View style={{ gap: 2 }}>
                   <Txt style={{ fontFamily: font.heavy, fontSize: 15 }}>{t}</Txt>
@@ -160,8 +162,9 @@ export default function Start() {
 }
 
 function Stepper({ label, a11y, onPress }: { label: string; a11y: string; onPress: () => void }) {
+  const color = useColors();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' }}>
+    <Press accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: color.w(0.1), alignItems: 'center', justifyContent: 'center' }}>
       <Txt style={{ fontFamily: font.bold, fontSize: 20, lineHeight: 22 }}>{label}</Txt>
     </Press>
   );

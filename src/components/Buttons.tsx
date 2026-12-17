@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 
-import { color, font } from '@/theme/tokens';
+import { font, type Palette } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 import { LinkMark } from './Brand';
 import { Glass } from './Glass';
 import { IconBack, IconClose } from './Icons';
@@ -10,12 +11,12 @@ import { Txt } from './Txt';
 
 type Tone = 'red' | 'paper' | 'ink' | 'outline';
 
-const tones: Record<Tone, { bg: string; fg: string; border?: string }> = {
-  red: { bg: color.red, fg: color.paper },
+const tonesFor = (color: Palette): Record<Tone, { bg: string; fg: string; border?: string }> => ({
+  red: { bg: color.red, fg: color.onRed },
   paper: { bg: color.paper, fg: color.ink },
   ink: { bg: color.ink, fg: color.paper },
-  outline: { bg: 'rgba(255,255,255,0.08)', fg: color.paper, border: 'rgba(255,255,255,0.14)' },
-};
+  outline: { bg: color.w(0.08), fg: color.paper, border: color.w(0.14) },
+});
 
 export function Button({
   label,
@@ -39,7 +40,8 @@ export function Button({
   disabled?: boolean;
   a11y?: string;
 }) {
-  const t = tones[tone];
+  const color = useColors();
+  const t = tonesFor(color)[tone];
   return (
     <Press
       accessibilityRole="button"
@@ -63,7 +65,7 @@ export function Button({
         },
         style,
       ]}>
-      {chain ? <LinkMark width={26} first={color.paper} second={color.ink} tail={false} /> : null}
+      {chain ? <LinkMark width={26} first={tone === 'red' ? color.onRed : color.paper} second={tone === 'red' ? color.night : color.ink} tail={false} /> : null}
       {icon}
       <Txt style={{ fontFamily: font.black, fontSize: 16, color: t.fg, letterSpacing: -0.16 }}>{label}</Txt>
     </Press>
@@ -71,6 +73,7 @@ export function Button({
 }
 
 export function RoundButton({ kind = 'back', onPress, label }: { kind?: 'back' | 'close'; onPress: () => void; label?: string }) {
+  const color = useColors();
   return (
     <Press
       accessibilityRole="button"
@@ -85,6 +88,7 @@ export function RoundButton({ kind = 'back', onPress, label }: { kind?: 'back' |
 }
 
 export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const color = useColors();
   return (
     <Press
       accessibilityRole="button"
@@ -94,7 +98,7 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
         height: 36,
         paddingHorizontal: 15,
         borderRadius: 18,
-        backgroundColor: on ? color.paper : 'rgba(255,255,255,0.08)',
+        backgroundColor: on ? color.paper : color.w(0.08),
         justifyContent: 'center',
       }}>
       <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: on ? color.ink : color.ash }}>{label}</Txt>
@@ -103,6 +107,7 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
 }
 
 export function Radio({ on }: { on: boolean }) {
+  const color = useColors();
   return (
     <View
       style={{

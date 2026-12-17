@@ -2,8 +2,10 @@ import { Tabs } from 'expo-router/tabs';
 
 import { NavBar } from '@/components/NavBar';
 import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 export default function TabsLayout() {
+  const color = useColors();
   return (
     <Tabs
       tabBar={(props) => <NavBar {...props} />}

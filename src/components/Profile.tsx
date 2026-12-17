@@ -1,3 +1,4 @@
+import { darkColors } from '@/theme/tokens';
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Image } from 'expo-image';
@@ -13,6 +14,7 @@ import type { Chain, Link } from '@/data/types';
 import { saveToPhotos } from '@/lib/save';
 import { toast, uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 import { Appear } from './Appear';
 import { Swap } from './Motion';
 import { Avatar } from './Avatar';
@@ -50,6 +52,7 @@ const fmt = (n: number) => (n >= 10000 ? `${(n / 1000).toFixed(0)}K` : n >= 1000
 
 /** A person's page: who they are, the links they've added, the chains they're in. */
 export function ProfileView({ id, first, left, right }: { id: string; first?: { label: string; node: ReactNode }; left?: ReactNode; right?: ReactNode }) {
+  const color = useColors();
   const snap = useSnapshot();
   const repo = useRepo();
   const p = PEOPLE[id];
@@ -107,8 +110,8 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
           </Glass>
         </View>
         <Txt style={{ marginTop: 4, fontFamily: font.black, fontSize: 34, lineHeight: 36, letterSpacing: -1.1 }}>{name}</Txt>
-        <Mono c="rgba(247,247,248,0.72)">{`@${p.handle} · ${p.city}`}</Mono>
-        {bio ? <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: 'rgba(247,247,248,0.86)', textAlign: 'center' }}>{bio}</Txt> : null}
+        <Mono c={color.t(0.72)}>{`@${p.handle} · ${p.city}`}</Mono>
+        {bio ? <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: color.t(0.86), textAlign: 'center' }}>{bio}</Txt> : null}
         {status ? (
           <GlassChip style={{ height: 28, borderRadius: 14 }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#3DDC84' }} />
@@ -127,7 +130,7 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
           ].map(([k, v]) => (
             <Glass key={k} radius={20} style={{ flex: 1, height: 60, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
               <Txt style={{ fontFamily: font.black, fontSize: 19, letterSpacing: -0.4 }}>{fmt(v as number)}</Txt>
-              <Mono size={7} c="rgba(247,247,248,0.62)">{k as string}</Mono>
+              <Mono size={7} c={color.t(0.62)}>{k as string}</Mono>
             </Glass>
           ))}
         </View>
@@ -196,7 +199,7 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
                 <Mono size={9} style={{ marginLeft: 4 }}>{`GUESTBOOK · ${book.length}`}</Mono>
                 {!me ? (
                   <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <TextInput value={note} onChangeText={setNote} maxLength={120} placeholder={`Sign ${name}’s guestbook`} placeholderTextColor={color.dim} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: 'rgba(255,255,255,0.08)', color: color.paper, fontFamily: font.semibold, fontSize: 14 }} />
+                    <TextInput value={note} onChangeText={setNote} maxLength={120} placeholder={`Sign ${name}’s guestbook`} placeholderTextColor={color.dim} style={{ flex: 1, height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: color.w(0.08), color: color.paper, fontFamily: font.semibold, fontSize: 14 }} />
                     <Press
                       accessibilityRole="button"
                       accessibilityLabel="Sign"
@@ -205,7 +208,7 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
                         extras.sign(id, note.trim());
                         setNote('');
                       }}
-                      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: note.trim() ? color.paper : 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}>
+                      style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: note.trim() ? color.paper : color.w(0.08), alignItems: 'center', justifyContent: 'center' }}>
                       <IconSend c={note.trim() ? color.ink : color.smoke} />
                     </Press>
                   </View>
@@ -232,20 +235,22 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
                   const n = pathOf(chain, link.id).findIndex((l) => l.id === link.id) + 1;
                   return (
                     <Appear key={link.id} y={10} delay={k * 50} style={{ width: '32.2%' }}>
-                      <Press
+                      <Dark>
+<Press
                         accessibilityRole="button"
                         accessibilityLabel={`${chain.title}, link ${n}. Long press to save`}
                         onPress={() => playLink(chain, link)}
                         onLongPress={() => (link.media.type === 'video' ? saveToPhotos(link.media.uri, 'Your link is in Photos') : toast('Only your own recordings can be saved'))}
                         scaleTo={0.97}
-                        style={{ aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: color.panel }}>
+                        style={{ aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: darkColors.panel }}>
                         <Thumb link={link} style={{ position: 'absolute', inset: 0 }} />
                         <LinearGradient colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.85)']} locations={[0.45, 1]} style={{ position: 'absolute', inset: 0 }} />
                         <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, gap: 2 }}>
-                          <Mono c={color.paper} size={8}>{`LINK ${String(n).padStart(2, '0')}`}</Mono>
+                          <Mono c={darkColors.paper} size={8}>{`LINK ${String(n).padStart(2, '0')}`}</Mono>
                           <Txt numberOfLines={1} style={{ fontFamily: font.heavy, fontSize: 11 }}>{chain.title}</Txt>
                         </View>
                       </Press>
+</Dark>
                     </Appear>
                   );
                 })}
@@ -271,7 +276,8 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
   );
 }
 
-function ChainTile({ chain, who, big }: { chain: Chain; who: string; big?: boolean }) {
+function ChainTileBody({ chain, who, big }: { chain: Chain; who: string; big?: boolean }) {
+  const color = darkColors;
   const path = pathOf(chain);
   const started = chain.starter === who;
   const done = path.length >= chain.length;
@@ -304,13 +310,13 @@ function ChainTile({ chain, who, big }: { chain: Chain; who: string; big?: boole
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {path.slice(0, big ? 8 : 4).map((l, k) => (
               <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {k > 0 ? <Seam h={12} stroke="rgba(247,247,248,0.5)" /> : null}
+                {k > 0 ? <Seam h={12} stroke={color.t(0.5)} /> : null}
                 <Thumb link={l} style={{ width: big ? 22 : 18, height: big ? 28 : 24, borderRadius: 6, borderWidth: l.author === who ? 1.5 : 0, borderColor: color.paper }} />
               </View>
             ))}
             {!done ? (
               <>
-                <Seam h={12} stroke="rgba(247,247,248,0.5)" />
+                <Seam h={12} stroke={color.t(0.5)} />
                 <View style={{ width: big ? 22 : 18, height: big ? 28 : 24, borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.red }} />
               </>
             ) : null}
@@ -322,6 +328,7 @@ function ChainTile({ chain, who, big }: { chain: Chain; who: string; big?: boole
 }
 
 function Pill({ label, onPress, solid }: { label: string; onPress: () => void; solid?: boolean }) {
+  const color = useColors();
   const inner = <Txt style={{ fontFamily: font.black, fontSize: 15, color: solid ? color.ink : color.paper }}>{label}</Txt>;
   return (
     <Press accessibilityRole="button" onPress={onPress} style={{ flex: 1 }}>
@@ -339,5 +346,14 @@ function Empty({ text }: { text: string }) {
     <View style={{ paddingVertical: 40, alignItems: 'center' }}>
       <Txt v="body">{text}</Txt>
     </View>
+  );
+}
+
+/** Sits on footage: always dark. */
+function ChainTile(props: Parameters<typeof ChainTileBody>[0]) {
+  return (
+    <Dark>
+      <ChainTileBody {...props} />
+    </Dark>
   );
 }

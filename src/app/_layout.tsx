@@ -7,27 +7,25 @@ import {
   Nunito_900Black,
   useFonts,
 } from '@expo-google-fonts/nunito';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Toast } from '@/components/Toast';
 import { MoodRiffProvider } from '@/data/store';
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
 
-const theme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: color.ink, card: color.ink, text: color.paper, primary: color.red, border: color.hairline },
-};
 
 export default function RootLayout() {
+  const color = useColors();
   const [loaded] = useFonts({
     Nunito_400Regular,
     Nunito_600SemiBold,
@@ -46,8 +44,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.ink }}>
       <SafeAreaProvider>
         <MoodRiffProvider>
-          <ThemeProvider value={theme}>
-            <StatusBar style="light" />
+          <Themed>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.ink }, animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="first-open" options={{ animation: 'fade' }} />
@@ -70,10 +67,23 @@ export default function RootLayout() {
               <Stack.Screen name="comments" options={{ presentation: 'transparentModal', animation: 'slide_from_bottom', contentStyle: { backgroundColor: 'transparent' } }} />
             </Stack>
             <Toast />
-          </ThemeProvider>
+          </Themed>
         </MoodRiffProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+  );
+}
+
+/** Navigation colours and status bar follow the app's light or dark setting. */
+function Themed({ children }: { children: ReactNode }) {
+  const c = useColors();
+  const base = c.dark ? DarkTheme : DefaultTheme;
+  const theme = { ...base, colors: { ...base.colors, background: c.ink, card: c.ink, text: c.paper, primary: c.red, border: c.hairline } };
+  return (
+    <ThemeProvider value={theme}>
+      <StatusBar style={c.dark ? 'light' : 'dark'} />
+      <View style={{ flex: 1, backgroundColor: c.ink }}>{children}</View>
+    </ThemeProvider>
   );
 }
 

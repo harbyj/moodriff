@@ -1,3 +1,4 @@
+import { darkColors } from '@/theme/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
@@ -18,9 +19,11 @@ import { pad2, pathOf, useRepo, useSnapshot } from '@/data/store';
 import type { Activity, Chain, Link } from '@/data/types';
 import { uiStore, useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 /** Coming back: what happened to the links you passed on. */
 export default function You() {
+  const color = useColors();
   const snap = useSnapshot();
   const repo = useRepo();
   const ui = useUI();
@@ -123,7 +126,7 @@ export default function You() {
                         height: 34,
                         paddingHorizontal: 12,
                         borderRadius: 17,
-                        backgroundColor: 'rgba(255,255,255,0.07)',
+                        backgroundColor: color.w(0.07),
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 8,
@@ -180,7 +183,7 @@ export default function You() {
   );
 }
 
-function Hero({
+function HeroBody({
   chain,
   path,
   focus,
@@ -199,6 +202,7 @@ function Hero({
   red?: boolean;
   onPress: () => void;
 }) {
+  const color = darkColors;
   const l = path[focus];
   return (
     <Press
@@ -223,7 +227,7 @@ function Hero({
         <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', height: 34 }}>
           {path.map((p, k) => (
             <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {k > 0 ? <Seam h={14} stroke="rgba(247,247,248,0.5)" /> : null}
+              {k > 0 ? <Seam h={14} stroke={color.t(0.5)} /> : null}
               <View style={{ width: 26, height: 34, borderRadius: 8, overflow: 'hidden', borderWidth: k === focus ? 2 : 0, borderColor: color.paper }}>
                 <Thumb link={p} style={{ position: 'absolute', inset: 0 }} />
                 {p.author === 'you' ? <View style={{ position: 'absolute', right: 3, top: 3, width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} /> : null}
@@ -232,7 +236,7 @@ function Hero({
           ))}
           {path.length < chain.length ? (
             <>
-              <Seam h={14} stroke="rgba(247,247,248,0.5)" />
+              <Seam h={14} stroke={color.t(0.5)} />
               <View style={{ width: 26, height: 34, borderRadius: 8, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.red }} />
             </>
           ) : null}
@@ -246,6 +250,7 @@ function Hero({
 }
 
 function Row({ a }: { a: Activity }) {
+  const color = useColors();
   const icon =
     a.kind === 'cut' ? (
       <IconCut c={color.blush} />
@@ -265,8 +270,8 @@ function Row({ a }: { a: Activity }) {
       accessibilityRole="button"
       onPress={go}
       scaleTo={0.985}
-      style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
-      <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
+      style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: color.w(0.06) }}>
+      <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: color.w(0.07), alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
       <View style={{ flex: 1, gap: 3 }}>
         <Txt style={{ fontFamily: font.semibold, fontSize: 14, lineHeight: 19 }}>{a.title}</Txt>
         <Mono size={9}>{a.meta}</Mono>
@@ -274,5 +279,14 @@ function Row({ a }: { a: Activity }) {
       {a.unread ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color.red }} /> : null}
       <IconChevron c={color.smoke} />
     </Press>
+  );
+}
+
+/** Sits on footage: always dark. */
+function Hero(props: Parameters<typeof HeroBody>[0]) {
+  return (
+    <Dark>
+      <HeroBody {...props} />
+    </Dark>
   );
 }

@@ -6,6 +6,7 @@ import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reani
 import { pad2 } from '@/data/store';
 import type { Chain, Link } from '@/data/types';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 import { LinkMark, Seam } from './Brand';
 import { Glass } from './Glass';
 import { Press } from './Press';
@@ -43,6 +44,7 @@ export function Filmstrip({
   onFork: (f: Fork) => void;
   onCredits: () => void;
 }) {
+  const color = useColors();
   const scroller = useRef<ScrollViewInstance>(null);
   useEffect(() => {
     scroller.current?.scrollTo({ x: Math.max(0, index * (TW + 9) - 60), animated: true });
@@ -56,14 +58,14 @@ export function Filmstrip({
           const fork = forks.filter((f) => f.afterIndex === i - 1);
           return (
             <View key={l.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-              {i > 0 ? <Seam h={16} stroke="rgba(247,247,248,0.5)" /> : null}
+              {i > 0 ? <Seam h={16} stroke={color.t(0.5)} /> : null}
               <Press accessibilityRole="button" accessibilityLabel={`Link ${i + 1}${cur ? ', playing' : ''}`} onPress={() => onSeek(i)} scaleTo={0.94} hapticOn="tap">
                 <View style={{ width: TW, height: TH, borderRadius: 13, borderWidth: cur ? 2 : 0, borderColor: color.paper, opacity: cur ? 1 : 0.86, overflow: 'hidden' }}>
                   <Thumb link={l} style={{ position: 'absolute', inset: 0 }} />
                   {l.author === 'you' ? <View style={{ position: 'absolute', right: 4, top: 4, width: 8, height: 8, borderRadius: 4, backgroundColor: color.red }} /> : null}
-                  <Mono size={8} c={color.paper} style={{ position: 'absolute', left: 4, top: 3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{pad2(i + 1)}</Mono>
+                  <Mono size={8} c={color.onRed} style={{ position: 'absolute', left: 4, top: 3, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}>{pad2(i + 1)}</Mono>
                   {cur ? (
-                    <View style={{ position: 'absolute', left: 4, right: 4, bottom: 4, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' }}>
+                    <View style={{ position: 'absolute', left: 4, right: 4, bottom: 4, height: 3, borderRadius: 2, backgroundColor: color.w(0.3), overflow: 'hidden' }}>
                       <Animated.View style={[{ height: 3, borderRadius: 2, backgroundColor: color.paper }, progress]} />
                     </View>
                   ) : null}
@@ -79,8 +81,8 @@ export function Filmstrip({
         })}
         {!finished ? (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Seam h={16} stroke="rgba(247,247,248,0.5)" />
-            <View style={{ width: 34, height: TH, borderRadius: 13, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(247,247,248,0.35)', alignItems: 'center', justifyContent: 'center' }}>
+            <Seam h={16} stroke={color.t(0.5)} />
+            <View style={{ width: 34, height: TH, borderRadius: 13, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.t(0.35), alignItems: 'center', justifyContent: 'center' }}>
               <Mono size={8} c={color.ash}>{pad2(path.length + 1)}</Mono>
             </View>
           </View>
@@ -94,10 +96,10 @@ export function Filmstrip({
       ) : (
         <Breathe amount={0.03} period={2200}>
         <Press accessibilityRole="button" accessibilityLabel={`Catch link ${path.length + 1}`} onPress={onCatch} hapticOn="thud" style={{ height: 60, paddingLeft: 12, paddingRight: 16, borderRadius: 22, backgroundColor: color.red, flexDirection: 'row', alignItems: 'center', gap: 8, shadowColor: color.red, shadowOpacity: 0.4, shadowRadius: 12, shadowOffset: { width: 0, height: 6 } }}>
-          <LinkMark width={26} first={color.paper} second={color.ink} tail={false} />
+          <LinkMark width={26} first={color.onRed} second={color.night} tail={false} />
           <View>
-            <Txt style={{ fontFamily: font.black, fontSize: 16, color: color.paper, lineHeight: 18 }}>Catch</Txt>
-            <Mono size={8} c={color.paper} style={{ opacity: 0.85 }}>{`LINK ${pad2(path.length + 1)}`}</Mono>
+            <Txt style={{ fontFamily: font.black, fontSize: 16, color: color.onRed, lineHeight: 18 }}>Catch</Txt>
+            <Mono size={8} c={color.onRed} style={{ opacity: 0.85 }}>{`LINK ${pad2(path.length + 1)}`}</Mono>
           </View>
         </Press>
         </Breathe>

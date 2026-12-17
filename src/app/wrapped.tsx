@@ -19,11 +19,13 @@ import { captureToPhotos } from '@/lib/save';
 import { CONTINENT } from '@/lib/cities';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 
 
 /** A finished chain: end credits, ready to export. */
-export default function Wrapped() {
+function WrappedScreen() {
+  const color = useColors();
   const { id } = useLocalSearchParams<{ id: string }>();
   const chain = useChain(id);
   const insets = useSafeAreaInsets();
@@ -142,5 +144,14 @@ export default function Wrapped() {
         <Button tone="paper" label="Start a sequel" onPress={() => router.push('/start')} />
       </View>
     </View>
+  );
+}
+
+/** Always dark: this screen sits on footage. */
+export default function Wrapped() {
+  return (
+    <Dark>
+      <WrappedScreen />
+    </Dark>
   );
 }

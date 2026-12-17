@@ -3,12 +3,14 @@ import { Animated, Easing, View } from 'react-native';
 
 import { LinkMark } from './Brand';
 import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /**
  * The double-tap reaction. A pair of links snaps together where you tapped,
  * with small links thrown out around it, then it all fades.
  */
 export function RiffBurst({ x, y, onDone }: { x: number; y: number; onDone: () => void }) {
+  const color = useColors();
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(t, { toValue: 1, duration: 820, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(onDone);

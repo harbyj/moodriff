@@ -10,6 +10,7 @@ import { PEOPLE } from '@/data/mock';
 import { extras, useExtras } from '@/lib/extras';
 import { toast, uiStore, useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 const WHO = [
   { key: 'everyone', label: 'Everyone' },
@@ -19,6 +20,7 @@ const WHO = [
 
 /** Settings: account, notifications, privacy, playback, accessibility. */
 export default function Settings() {
+  const color = useColors();
   const ex = useExtras();
   const ui = useUI();
   const st = ex.settings;
@@ -38,6 +40,19 @@ export default function Settings() {
           </Press>
         </Group>
       </View>
+
+      <Section title="Appearance">
+        <Pills
+          items={[
+            { key: 'system', label: 'Match phone' },
+            { key: 'light', label: 'Light' },
+            { key: 'dark', label: 'Dark' },
+          ]}
+          value={st.theme}
+          onChange={(v) => extras.setting('theme', v)}
+        />
+        <Txt style={{ marginTop: 10, marginLeft: 4, fontFamily: font.regular, fontSize: 12.5, lineHeight: 17, color: color.smoke }}>Watch and the camera stay dark so footage looks its best.</Txt>
+      </Section>
 
       <Section title="Your things">
         <Group>
@@ -95,7 +110,7 @@ export default function Settings() {
                 detail={PEOPLE[id]?.city}
                 last={i === ex.blocked.length - 1}
                 right={
-                  <Press accessibilityRole="button" onPress={() => extras.block(id, false)} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.08)', justifyContent: 'center' }}>
+                  <Press accessibilityRole="button" onPress={() => extras.block(id, false)} style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: color.w(0.08), justifyContent: 'center' }}>
                     <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: color.ash }}>Unblock</Txt>
                   </Press>
                 }

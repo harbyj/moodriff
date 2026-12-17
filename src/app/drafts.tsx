@@ -1,3 +1,4 @@
+import { darkColors } from '@/theme/tokens';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -9,6 +10,7 @@ import { Mono, Txt } from '@/components/Txt';
 import { linkById, pad2, useSnapshot } from '@/data/store';
 import { extras, useExtras } from '@/lib/extras';
 import { color, font } from '@/theme/tokens';
+import { Dark, useColors } from '@/theme/colors';
 
 const ago = (t: number) => {
   const m = Math.round((Date.now() - t) / 60000);
@@ -17,6 +19,7 @@ const ago = (t: number) => {
 
 /** Links you recorded but did not post yet. */
 export default function Drafts() {
+  const color = useColors();
   const ex = useExtras();
   const snap = useSnapshot();
   return (
@@ -35,13 +38,15 @@ export default function Drafts() {
               const parent = c ? linkById(c, d.parentId) : undefined;
               const pos = c ? c.cut.indexOf(d.parentId) + 2 : 0;
               return (
-                <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderBottomWidth: i === ex.drafts.length - 1 ? 0 : 1, borderBottomColor: 'rgba(255,255,255,0.06)' }}>
-                  <View style={{ width: 54, height: 72, borderRadius: 12, overflow: 'hidden', backgroundColor: color.panel }}>
+                <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderBottomWidth: i === ex.drafts.length - 1 ? 0 : 1, borderBottomColor: color.w(0.06) }}>
+                  <Dark>
+<View style={{ width: 54, height: 72, borderRadius: 12, overflow: 'hidden', backgroundColor: darkColors.panel }}>
                     {parent ? <Thumb link={parent} style={{ position: 'absolute', inset: 0, opacity: 0.6 }} /> : null}
                     <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-                      <Mono size={8} c={color.paper}>{`${d.seconds.toFixed(1)}S`}</Mono>
+                      <Mono size={8} c={darkColors.paper}>{`${d.seconds.toFixed(1)}S`}</Mono>
                     </View>
                   </View>
+</Dark>
                   <View style={{ flex: 1, gap: 4 }}>
                     <Txt numberOfLines={1} style={{ fontFamily: font.black, fontSize: 15 }}>{c?.title ?? 'Chain'}</Txt>
                     <Txt numberOfLines={1} style={{ fontFamily: font.regular, fontSize: 13, color: color.ash }}>{d.caption || 'No caption'}</Txt>
@@ -54,7 +59,7 @@ export default function Drafts() {
                     accessibilityRole="button"
                     onPress={() => router.push({ pathname: '/camera', params: { chainId: d.chainId, parentId: d.parentId, draft: d.id } })}
                     style={{ height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: color.red, justifyContent: 'center' }}>
-                    <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: color.paper }}>Finish</Txt>
+                    <Txt style={{ fontFamily: font.heavy, fontSize: 13, color: color.onRed }}>Finish</Txt>
                   </Press>
                 </View>
               );

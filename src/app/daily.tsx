@@ -15,9 +15,11 @@ import { Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
 import { pad2, useRepo, useSnapshot } from '@/data/store';
 import { color, font } from '@/theme/tokens';
+import { useColors } from '@/theme/colors';
 
 /** Today's collection: one prompt, everyone's photo, a grid and a montage. */
 export default function Daily() {
+  const color = useColors();
   const { collection } = useSnapshot();
   const repo = useRepo();
   const insets = useSafeAreaInsets();
@@ -102,6 +104,7 @@ export default function Daily() {
 }
 
 function Montage() {
+  const color = useColors();
   const { collection } = useSnapshot();
   const photos = collection.photos;
   const [i, setI] = useState(0);
@@ -127,7 +130,7 @@ function Montage() {
         <Mono c={color.ash} size={9}>{`${p.caption} · MONTAGE · UPDATES HOURLY`}</Mono>
         <View style={{ height: 14, flexDirection: 'row', gap: 2 }}>
           {photos.map((q, k) => (
-            <View key={q.id} style={{ flex: 1, borderRadius: 2, backgroundColor: q.author === 'you' ? color.red : q.tone, opacity: k === i ? 1 : 0.45, borderWidth: k === i ? 1 : 0, borderColor: color.paper }} />
+            <View key={q.id} style={{ flex: 1, borderRadius: 2, backgroundColor: q.author === 'you' ? color.red : q.tone, opacity: k === i ? 1 : 0.45, borderWidth: k === i ? 1 : 0, borderColor: color.onRed }} />
           ))}
         </View>
       </View>
