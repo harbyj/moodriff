@@ -27,6 +27,7 @@ import { reduced } from '@/lib/motion';
 import { toast } from '@/lib/ui';
 import { darkColors as color, font } from '@/theme/tokens';
 import { Dark } from '@/theme/colors';
+import { DualCameraView, dualSupported, type DualCameraHandle } from '../../modules/dual-camera';
 
 const MIN = 2;
 const MAX = 6;
@@ -82,6 +83,8 @@ function CameraScreen() {
   const [mode, setMode] = useState<Mode>('back');
   const [pip, setPip] = useState<{ media: Media; duration: number } | null>(null);
   const [swapped, setSwapped] = useState(false);
+  const [liveSwap, setLiveSwap] = useState(false);
+  const dualCam = useRef<DualCameraHandle>(null);
   const [ghost, setGhost] = useState<0 | 1 | 2>(parent ? 1 : 0);
   const [flash, setFlash] = useState(false);
   const [timer, setTimer] = useState<0 | 3 | 10>(0);
@@ -119,6 +122,10 @@ function CameraScreen() {
   const done = phase === 'done';
   const busy = rec || phase === 'count' || phase === 'flip' || phase === 'rec2';
   const dual = mode === 'dual';
+  // Both cameras at the same moment: needs the dev build (native module).
+  const nativeDual = dual && dualSupported && !!granted;
+  const nativeDualRef = useRef(nativeDual);
+  nativeDualRef.current = nativeDual;
   const tint = LOOKS.find((l) => l.key === look)!.tint;
   const ultraWide = lenses.find((l) => /ultra ?wide/i.test(l));
 
@@ -170,6 +177,15 @@ function CameraScreen() {
     setPhase('rec');
     elapsed.value = 0;
     elapsed.value = withTiming(MAX, { duration: MAX * 1000, easing: Easing.linear });
+    if (nativeDualRef.current) {
+      try {
+        await dualCam.current?.startRecording();
+      } catch {
+        setWarn('Dual camera not ready. Try again');
+        setPhase('idle');
+      }
+      return;
+    }
     if (granted && cam.current) {
       try {
         const res = await cam.current.recordAsync({ maxDuration: MAX });
@@ -200,7 +216,21 @@ function CameraScreen() {
     haptic.thud();
     cancelAnimation(elapsed);
     elapsed.value = Math.min(MAX, s);
-    if (granted && cam.current) {
+    if (nativeDualRef.current) {
+      setPhase('flip');
+      dualCam.current
+        ?.stopRecording()
+        .then((r) => {
+          const d = Math.round(Math.min(MAX, Math.max(MIN, r.duration)) * 10) / 10;
+          setClip({ media: { type: 'video', uri: r.back }, duration: d });
+          setPip({ media: { type: 'video', uri: r.front }, duration: d });
+          setPhase('done');
+        })
+        .catch(() => {
+          setWarn('The recording didn’t save. Try again');
+          setPhase('idle');
+        });
+    } else if (granted && cam.current) {
       cam.current.stopRecording();
     } else {
       finishMain({ type: 'scene', scene: SCENES.youCounter }, Math.round(Math.min(MAX, s) * 10) / 10);
@@ -307,6 +337,11 @@ function CameraScreen() {
   };
   const flip = () => {
     if (busyRef.current) return;
+    if (nativeDualRef.current) {
+      haptic.tap();
+      setLiveSwap((v) => !v);
+      return;
+    }
     pickMode(mode === 'front' ? 'back' : 'front');
   };
 
@@ -371,7 +406,7 @@ function CameraScreen() {
 
   const shown = done ? clip?.duration ?? 0 : secs;
   const tc = done ? `00:0${Math.floor(shown)}:${pad2(Math.round((shown % 1) * 24))}` : rec || phase === 'rec2' ? `00:0${Math.floor(secs)}:${pad2(Math.floor((secs % 1) * 24))}` : quality === '2160p' ? '4K · 30' : quality === '720p' ? '720P · 30' : 'HD · 30';
-  const hint = warn ?? (done ? `${shown.toFixed(1)}S · ${speed === 1 ? 'READY' : `${speed}× SPEED`}` : phase === 'rec2' ? 'FRONT CAMERA · RECORDING YOU' : phase === 'flip' ? 'SWITCHING TO FRONT' : rec ? (dual ? 'BACK CAMERA · TAP TO STOP, THEN YOU' : 'RECORDING · TAP TO STOP') : phase === 'count' ? 'GET READY · TAP TO CANCEL' : parent ? 'CATCH IT ON YOUR LEFT · TAP OR HOLD' : 'START IT OFF · TAP OR HOLD');
+  const hint = warn ?? (done ? `${shown.toFixed(1)}S · ${speed === 1 ? 'READY' : `${speed}× SPEED`}` : phase === 'rec2' ? 'FRONT CAMERA · RECORDING YOU' : phase === 'flip' ? (nativeDual ? 'SAVING BOTH CLIPS' : 'SWITCHING TO FRONT') : rec ? (nativeDual ? 'BOTH CAMERAS RECORDING · TAP TO STOP' : dual ? 'BACK CAMERA · TAP TO STOP, THEN YOU' : 'RECORDING · TAP TO STOP') : dual && phase === 'idle' ? (nativeDual ? 'DUAL · BOTH CAMERAS AT ONCE · DOUBLE TAP TO SWAP' : 'DUAL · BACK, THEN YOU · DEV BUILD RECORDS BOTH AT ONCE') : phase === 'count' ? 'GET READY · TAP TO CANCEL' : parent ? 'CATCH IT ON YOUR LEFT · TAP OR HOLD' : 'START IT OFF · TAP OR HOLD');
 
   if (!chain) return null;
 
@@ -403,6 +438,20 @@ function CameraScreen() {
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden', backgroundColor: '#1C1B21' }}>
         {done && clip ? (
           <Take take={swapped && pip ? pip : clip} rate={speed} muted={muted} progress={scenePlay} />
+        ) : nativeDual ? (
+          <DualCameraView
+            ref={dualCam}
+            style={StyleSheet.absoluteFill}
+            swapped={liveSwap}
+            muted={!mic}
+            torch={flash}
+            pipTop={insets.top + 96}
+            onReady={() => setReady(true)}
+            onError={(e) => {
+              setWarn(e.nativeEvent.message);
+              setMode('back');
+            }}
+          />
         ) : granted ? (
           <CameraView
             ref={cam}
@@ -427,13 +476,13 @@ function CameraScreen() {
         ) : null}
 
         {/* Dual: the other camera, picture in picture */}
-        {dual && (phase === 'rec2' || phase === 'flip') && clip ? (
+        {dual && !nativeDual && (phase === 'rec2' || phase === 'flip') && clip ? (
           <Appear y={0} scale={0.8} style={{ position: 'absolute', left: 14, top: insets.top + 96, width: 104, height: 140, borderRadius: 22, overflow: 'hidden', borderWidth: 2.5, borderColor: color.paper }}>
             <MediaView media={clip.media} still={0.7} grain={0} />
             <Mono size={7} c={color.paper} style={{ position: 'absolute', left: 8, bottom: 6 }}>BACK ✓</Mono>
           </Appear>
         ) : null}
-        {dual && phase === 'flip' ? (
+        {dual && !nativeDual && phase === 'flip' ? (
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' }]}>
             <Appear y={10} style={{ alignItems: 'center', gap: 6 }}>
               <Txt style={{ fontFamily: font.black, fontSize: 30, letterSpacing: -0.8, color: color.paper }}>Now you</Txt>

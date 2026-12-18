@@ -53,3 +53,29 @@ src/data/           types, mock cast and chains, repository interface, store hoo
 src/lib/            playback clock, view state
 src/theme/tokens.ts colours, fonts, timeline scale
 ```
+
+## Dev build (needed for true Dual camera)
+
+Expo Go can't load custom native code. The Dual camera mode records the front
+and back cameras at the same moment through our own native module
+(`modules/dual-camera`, AVCaptureMultiCamSession, iPhone XS / XR or newer).
+In Expo Go it falls back to recording back, then front.
+
+**Option A: a Mac with Xcode (free Apple ID is enough)**
+
+1. `npm install`
+2. Plug in your iPhone, turn on Developer Mode (Settings > Privacy & Security).
+3. `npx expo run:ios --device` and pick your phone. Xcode may ask you to choose
+   your Apple ID as the signing team (Signing & Capabilities). Free Apple IDs
+   need re-installing every 7 days.
+
+**Option B: EAS Build in the cloud (needs a paid Apple Developer account)**
+
+1. `npm install -g eas-cli` then `eas login`
+2. `eas device:create` and open the link on your iPhone to register it.
+3. `eas build --profile development --platform ios`
+4. Install the build from the link/QR, then run `npx expo start --dev-client`
+   and open the project from the MoodRiff app.
+
+After the first install, JS changes still reload instantly; you only rebuild
+when native code or packages change.
