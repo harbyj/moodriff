@@ -20,6 +20,7 @@ import { extras, useExtras } from '@/lib/extras';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
 import { useColors } from '@/theme/colors';
+import { Verified } from '@/components/Verified';
 
 type Tab = 'top' | 'people' | 'chains' | 'cities';
 const TRENDING = ['red cup', 'endless movie', 'sunset', 'one word', 'Seoul', 'morning'];
@@ -72,7 +73,7 @@ export default function Search() {
         <Press accessibilityRole="link" hapticOn={null} onPress={() => router.push({ pathname: '/profile/[id]', params: { id } })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Avatar id={id} size={46} />
           <View style={{ flex: 1 }}>
-            <Txt style={{ fontFamily: font.black, fontSize: 15 }}>{p.name}</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.black, fontSize: 15 }}>{p.name}</Txt><Verified id={id} size={14} /></View>
             <Mono size={8}>{`@${p.handle} · ${p.city} · ${localTime(p.city, Date.now())}`}</Mono>
           </View>
         </Press>

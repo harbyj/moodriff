@@ -57,7 +57,11 @@ type Extras = {
   vibe: Vibe | null;
   settings: Settings;
   blocked: string[];
-  profile: { name: string; bio: string; status: string; pronouns: string; site: string; pinned?: string; cover: string };
+  profile: { name: string; bio: string; status: string; pronouns: string; site: string; pinned?: string; cover: string; photo?: string; coverPhoto?: string };
+  /** Your verification request: none, in review, or approved (demo). */
+  verify: 'none' | 'review' | 'verified';
+  /** Reactions you left on chat messages, by message id. */
+  reactions: Record<string, string>;
   guestbook: Record<string, GuestNote[]>;
   drafts: Draft[];
   circles: Circle[];
@@ -90,6 +94,8 @@ let s: Extras = {
   },
   blocked: [],
   profile: { name: 'You', bio: 'Lisbon. Here for the chains.', status: 'Up early, catching everything', pronouns: '', site: '', pinned: 'mine', cover: 'red-cup' },
+  verify: 'none',
+  reactions: { m4: '😂', y1: '❤️' },
   guestbook: {
     you: [
       { id: 'g1', author: 'yuna', text: 'Your kitchen light is unreal. Pass me the next one.', at: now - 5 * H },
@@ -177,6 +183,21 @@ export const extras = {
   },
   editProfile(p: Partial<Extras['profile']>) {
     set({ profile: { ...s.profile, ...p } });
+  },
+  /** Demo: a request goes into review, then is approved a few seconds later. */
+  requestVerify() {
+    if (s.verify !== 'none') return;
+    set({ verify: 'review' });
+    setTimeout(() => set({ verify: 'verified' }), 6000);
+  },
+  dropVerify() {
+    set({ verify: 'none' });
+  },
+  react(messageId: string, emoji: string | null) {
+    const next = { ...s.reactions };
+    if (emoji && next[messageId] !== emoji) next[messageId] = emoji;
+    else delete next[messageId];
+    set({ reactions: next });
   },
   sign(personId: string, text: string) {
     const note = { id: uid('g'), author: 'you', text, at: Date.now() };

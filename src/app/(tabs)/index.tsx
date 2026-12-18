@@ -33,6 +33,7 @@ import { toast, uiStore, useUI } from '@/lib/ui';
 import { useChainClock } from '@/lib/useChainClock';
 import { color, font } from '@/theme/tokens';
 import { Dark, useColors } from '@/theme/colors';
+import { Verified } from '@/components/Verified';
 
 
 function WatchScreen() {
@@ -415,7 +416,7 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
                 <Press accessibilityRole="link" accessibilityLabel={`${person.name}'s profile`} hapticOn={null} scaleTo={0.98} onPress={() => router.push({ pathname: '/profile/[id]', params: { id: person.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Avatar id={person.id} size={38} />
                   <View>
-                    <Txt style={{ fontFamily: font.black, fontSize: 16, lineHeight: 19 }}>{person.name}</Txt>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.black, fontSize: 16, lineHeight: 19 }}>{person.name}</Txt><Verified id={person.id} size={14} /></View>
                     <Mono size={8} c={color.t(0.75)}>{`${person.city} · ${localTime(person.city, Date.now())}`}</Mono>
                   </View>
                 </Press>

@@ -3,17 +3,17 @@ import type { Activity, Chain, Collection, Comment, Conversation, Link, Person, 
 // A globally diverse cast. "you" is the person holding the phone.
 export const PEOPLE: Record<string, Person> = {
   you: { id: 'you', name: 'You', city: 'Lisbon', tone: '#FF245C', handle: 'you', bio: 'Lisbon. Here for the chains.', followers: 212, following: 180 },
-  noor: { id: 'noor', name: 'Noor', city: 'Doha', tone: '#7A6A55', handle: 'noor.doha', bio: 'Golden hour is a personality. Started the red cup.', followers: 8420, following: 310 },
-  mateo: { id: 'mateo', name: 'Mateo', city: 'Mexico City', tone: '#4F4033', handle: 'mateo.cdmx', bio: 'Kitchen-table filmmaker. CDMX.', followers: 3105, following: 402 },
+  noor: { id: 'noor', verified: true, name: 'Noor', city: 'Doha', tone: '#7A6A55', handle: 'noor.doha', bio: 'Golden hour is a personality. Started the red cup.', followers: 8420, following: 310 },
+  mateo: { id: 'mateo', verified: true, name: 'Mateo', city: 'Mexico City', tone: '#4F4033', handle: 'mateo.cdmx', bio: 'Kitchen-table filmmaker. CDMX.', followers: 3105, following: 402 },
   sam: { id: 'sam', name: 'Sam', city: 'London', tone: '#4B5260', handle: 'samuel.ldn', bio: 'Rooftops, grey skies, good catches.', followers: 1987, following: 250 },
   ada: { id: 'ada', name: 'Ada', city: 'Nairobi', tone: '#56634A', handle: 'ada.nbo', bio: 'Balcony gardener. Takes the other take.', followers: 2640, following: 198 },
   jonas: { id: 'jonas', name: 'Jonas', city: 'Berlin', tone: '#3F4A5A', handle: 'jonas.b', bio: 'Berlin streets after dark.', followers: 740, following: 301 },
-  yuna: { id: 'yuna', name: 'Yuna', city: 'Seoul', tone: '#6A4A52', meta: 'CAUGHT 3 OF YOURS', handle: 'yuna.seoul', bio: 'Windows and soft light. Seoul.', followers: 12800, following: 420 },
-  priya: { id: 'priya', name: 'Priya', city: 'Mumbai', tone: '#5D5340', meta: 'ACTIVE NOW', handle: 'priya.mum', bio: 'Mumbai table scenes, mostly chai.', followers: 5320, following: 388 },
+  yuna: { id: 'yuna', verified: true, name: 'Yuna', city: 'Seoul', tone: '#6A4A52', meta: 'CAUGHT 3 OF YOURS', handle: 'yuna.seoul', bio: 'Windows and soft light. Seoul.', followers: 12800, following: 420 },
+  priya: { id: 'priya', verified: true, name: 'Priya', city: 'Mumbai', tone: '#5D5340', meta: 'ACTIVE NOW', handle: 'priya.mum', bio: 'Mumbai table scenes, mostly chai.', followers: 5320, following: 388 },
   lucas: { id: 'lucas', name: 'Lucas', city: 'São Paulo', tone: '#3F5257', meta: 'ACTIVE 1H AGO', handle: 'lucas.sp', bio: 'Parks, dogs, São Paulo.', followers: 2210, following: 276 },
   amara: { id: 'amara', name: 'Amara', city: 'Lagos', tone: '#604A3A', meta: 'NEW HERE', handle: 'amara.lag', bio: 'New here. Lagos sunsets.', followers: 96, following: 61 },
-  elif: { id: 'elif', name: 'Elif', city: 'Istanbul', tone: '#4A3A30', handle: 'elif.ist', bio: 'I end chains. Istanbul.', followers: 6650, following: 233 },
-  kenji: { id: 'kenji', name: 'Kenji', city: 'Osaka', tone: '#3B4752', handle: 'kenji.osk', bio: 'Neon and rain.', followers: 4410, following: 190 },
+  elif: { id: 'elif', verified: true, name: 'Elif', city: 'Istanbul', tone: '#4A3A30', handle: 'elif.ist', bio: 'I end chains. Istanbul.', followers: 6650, following: 233 },
+  kenji: { id: 'kenji', verified: true, name: 'Kenji', city: 'Osaka', tone: '#3B4752', handle: 'kenji.osk', bio: 'Neon and rain.', followers: 4410, following: 190 },
   sofia: { id: 'sofia', name: 'Sofia', city: 'Buenos Aires', tone: '#5A4148', handle: 'sofia.ba', bio: 'Buenos Aires, one window at a time.', followers: 1530, following: 240 },
 };
 

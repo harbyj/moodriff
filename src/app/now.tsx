@@ -15,6 +15,7 @@ import { localTime } from '@/lib/cities';
 import { countdown, extras, useExtras, VIBES } from '@/lib/extras';
 import { color, font } from '@/theme/tokens';
 import { useColors } from '@/theme/colors';
+import { Verified } from '@/components/Verified';
 
 const AROUND = ['sofia', 'kenji', 'priya', 'jonas'];
 
@@ -73,7 +74,7 @@ export default function RiffNow() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Avatar id={match.id} size={52} />
               <View style={{ flex: 1 }}>
-                <Txt style={{ fontFamily: font.black, fontSize: 20 }}>{match.name}</Txt>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.black, fontSize: 20 }}>{match.name}</Txt><Verified id={match.id} size={17} /></View>
                 <Mono size={8}>{`${match.city} · ${localTime(match.city, now)} · FREE ${Math.round((n.until - now) / 60000)} MIN`}</Mono>
               </View>
             </View>

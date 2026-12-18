@@ -17,6 +17,7 @@ import type { Link } from '@/data/types';
 import { uiStore, useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
 import { Dark, useColors } from '@/theme/colors';
+import { Verified } from '@/components/Verified';
 
 /** Where a chain splits: The Cut and every other take, on two tracks. */
 function TakesScreen() {
@@ -113,7 +114,7 @@ function TakeCard({ chainId, link, cut, on, onPress, starter }: { chainId: strin
       <Thumb link={link} still={0.45} style={{ width: 92, height: 120, borderRadius: 18 }} />
       <View style={{ flex: 1, gap: 6, paddingTop: 2 }}>
         <Mono c={cut ? color.blush : color.ash} size={9}>{cut ? 'V1 · THE CUT' : 'V2 · OTHER TAKE'}</Mono>
-        <Txt style={{ fontFamily: font.black, fontSize: 26, lineHeight: 28, letterSpacing: -0.8 }}>{p.name}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.black, fontSize: 26, lineHeight: 28, letterSpacing: -0.8 }}>{p.name}</Txt><Verified id={p.id} size={20} /></View>
         <Mono c={color.ash}>{`${p.city} · ${link.duration.toFixed(1)}S`}</Mono>
         <Txt style={{ marginTop: 'auto', fontFamily: font.regular, fontSize: 12, color: color.ash }}>
           {cut ? `Picked by ${starter} · ${linksAfter ? `${linksAfter} links after` : 'next link open'}` : `${linksAfter} link${linksAfter === 1 ? '' : 's'} after${open ? ' · still open' : ''}`}

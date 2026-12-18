@@ -11,6 +11,7 @@ import { extras, useExtras } from '@/lib/extras';
 import { toast, uiStore, useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
 import { useColors } from '@/theme/colors';
+import { Seal, Verified } from '@/components/Verified';
 
 const WHO = [
   { key: 'everyone', label: 'Everyone' },
@@ -32,12 +33,19 @@ export default function Settings() {
           <Press accessibilityRole="button" onPress={() => router.push('/edit-profile')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 }}>
             <Avatar id="you" size={56} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Txt style={{ fontFamily: font.black, fontSize: 18 }}>{ex.profile.name}</Txt>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.black, fontSize: 18 }}>{ex.profile.name}</Txt><Verified id={'you'} size={16} /></View>
               <Mono size={8}>{`@${PEOPLE.you.handle} · ${PEOPLE.you.city}`}</Mono>
               <Txt numberOfLines={1} style={{ fontFamily: font.regular, fontSize: 13, color: color.smoke }}>{ex.profile.status}</Txt>
             </View>
             <IconEdit c={color.ash} />
           </Press>
+          <Row
+            icon={<Seal size={20} fill={ex.verify === 'verified' ? undefined : color.smoke} />}
+            label={ex.verify === 'verified' ? 'Verified' : ex.verify === 'review' ? 'Verification in review' : 'Get verified'}
+            detail={ex.verify === 'verified' ? 'The seal shows next to your name' : ex.verify === 'review' ? 'Usually a few days. In the demo, seconds' : 'Show people it’s really you'}
+            onPress={() => router.push('/verify')}
+            last
+          />
         </Group>
       </View>
 

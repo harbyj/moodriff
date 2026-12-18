@@ -21,6 +21,7 @@ import type { Chain, Comment } from '@/data/types';
 import { toast, uiStore, useUI } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
 import { Dark, useColors } from '@/theme/colors';
+import { Verified } from '@/components/Verified';
 
 const REACTIONS = ['🔥', '😂', '😮', '❤️', '👏', '🥲'];
 
@@ -295,7 +296,7 @@ function CommentRow({
         </Press>
         <View style={{ flex: 1, gap: 5 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <Txt style={{ fontFamily: font.heavy, fontSize: 14 }}>{p?.name ?? c.author}</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.heavy, fontSize: 14 }}>{p?.name ?? c.author}</Txt><Verified id={c.author} size={13} /></View>
             {role ? (
               <View style={{ height: 16, paddingHorizontal: 5, borderRadius: 4, backgroundColor: role === 'STARTER' ? color.paper : color.panel, justifyContent: 'center' }}>
                 <Mono size={8} c={role === 'STARTER' ? color.ink : color.ash}>{role}</Mono>

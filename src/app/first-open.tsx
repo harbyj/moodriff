@@ -17,6 +17,7 @@ import { pad2, pathOf, useRepo, useSnapshot } from '@/data/store';
 import { useChainClock } from '@/lib/useChainClock';
 import { color, font } from '@/theme/tokens';
 import { Dark, useColors } from '@/theme/colors';
+import { Verified } from '@/components/Verified';
 
 /** First open: a chain is already playing. No account until you want to join in. */
 function FirstOpenScreen() {
@@ -68,7 +69,7 @@ function FirstOpenScreen() {
         <GlassChip style={{ alignSelf: 'flex-start' }}>
           <Mono c={color.paper} size={8}>{`${chain.title} · LINK ${pad2(player.index + 1)} OF ${pad2(chain.length)}`}</Mono>
         </GlassChip>
-        <Txt style={{ fontFamily: font.black, fontSize: 52, lineHeight: 54, letterSpacing: -2 }}>{person.name}</Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.black, fontSize: 52, lineHeight: 54, letterSpacing: -2 }}>{person.name}</Txt><Verified id={person.id} size={30} /></View>
         <Mono c={color.ash}>{player.index === 0 ? `${person.city} · STARTED THIS CHAIN` : `${person.city} · CAUGHT IT FROM ${PEOPLE[path[player.index - 1].author].name}`}</Mono>
       </Appear>
 

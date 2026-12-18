@@ -14,6 +14,9 @@ import { pathOf, useRepo, useSnapshot } from '@/data/store';
 import type { Conversation } from '@/data/types';
 import { color, font } from '@/theme/tokens';
 import { useColors } from '@/theme/colors';
+import { Verified } from '@/components/Verified';
+
+const ONLINE = new Set(['sam', 'priya', 'yuna', 'kenji']);
 
 const ago = (t: number) => {
   const m = Math.max(1, Math.round((Date.now() - t) / 60000));
@@ -42,10 +45,16 @@ export default function Inbox() {
         {chain ? (
           <Thumb link={pathOf(chain)[pathOf(chain).length - 1] ?? chain.links[0]} style={{ width: 46, height: 46, borderRadius: 15 }} />
         ) : (
-          <Avatar id={c.with!} size={46} />
+          <View>
+            <Avatar id={c.with!} size={46} />
+            {ONLINE.has(c.with!) ? <View style={{ position: 'absolute', right: 0, bottom: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: '#3DDC84', borderWidth: 2.5, borderColor: color.panel }} /> : null}
+          </View>
         )}
         <View style={{ flex: 1, gap: 3 }}>
-          <Txt numberOfLines={1} style={{ fontFamily: c.unread ? font.heavy : font.bold, fontSize: 16 }}>{title}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Txt numberOfLines={1} style={{ flexShrink: 1, fontFamily: c.unread ? font.heavy : font.bold, fontSize: 16 }}>{title}</Txt>
+            {c.with ? <Verified id={c.with} size={14} /> : null}
+          </View>
           <Txt numberOfLines={1} style={{ fontFamily: font.regular, fontSize: 13, color: c.unread ? color.paper : color.smoke }}>{preview}</Txt>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 6 }}>

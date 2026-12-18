@@ -16,6 +16,7 @@ import { ClipStage } from './ClipStage';
 import { IconPause, IconPlay } from './Icons';
 import { haptic, Press } from './Press';
 import { Mono, Txt } from './Txt';
+import { Verified } from '@/components/Verified';
 
 const PX = 24; // px per second
 const ROW = 46;
@@ -68,7 +69,7 @@ export function EditBay({ chain }: { chain: Chain }) {
       <View style={{ aspectRatio: 9 / 16, height: '100%', borderRadius: 12, overflow: 'hidden', backgroundColor: '#2B2630' }}>
         {cur ? <ClipStage link={cur} index={player.index} progress={player.local} playing={player.playing} /> : null}
         <View style={{ position: 'absolute', left: 10, right: 10, bottom: 10, gap: 2 }}>
-          <Txt style={{ fontFamily: font.heavy, fontSize: 22, letterSpacing: -0.6 }}>{person?.name}</Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.heavy, fontSize: 22, letterSpacing: -0.6 }}>{person?.name}</Txt><Verified id={person?.id} size={18} /></View>
           <Mono c={color.ash} size={8}>{`LINK ${pad2(player.index + 1)} · ${person?.city ?? ''}`}</Mono>
         </View>
       </View>

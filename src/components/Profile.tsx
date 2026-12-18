@@ -20,7 +20,8 @@ import { Swap } from './Motion';
 import { Avatar } from './Avatar';
 import { LinkMark, Seam } from './Brand';
 import { Glass, GlassChip, Segmented } from './Glass';
-import { IconBolt, IconGlobe, IconSend } from './Icons';
+import { IconBolt, IconGlobe, IconPhoto, IconSend } from './Icons';
+import { Verified, useVerified } from './Verified';
 import { TextInput } from 'react-native';
 import { extras, useExtras } from '@/lib/extras';
 import { Thumb } from './Thumb';
@@ -81,39 +82,58 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
   };
 
   const insets = useSafeAreaInsets();
-  const hero = links[0]?.link;
+  const coverChain = me ? snap.chains.find((c) => c.id === ex.profile.cover) : undefined;
+  const hero = coverChain?.links.find((l) => l.author === 'you') ?? coverChain?.links[0] ?? links[0]?.link;
   const heroStill = hero ? stillOf(hero) : faceOf(id);
+  const coverSrc = me && ex.profile.coverPhoto ? { uri: ex.profile.coverPhoto } : heroStill;
+  const coverH = insets.top + 178;
+  const verified = useVerified(id);
   const cities = new Set(chains.flatMap((c) => c.links.map((l) => PEOPLE[l.author]?.city))).size;
 
   return (
     <View>
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 400, overflow: 'hidden' }}>
-        {heroStill ? (
-          <Image source={heroStill} blurRadius={28} style={{ position: 'absolute', left: -40, right: -40, top: -40, bottom: -40, opacity: 0.85 }} contentFit="cover" />
-        ) : (
-          <View style={{ position: 'absolute', inset: 0, backgroundColor: me ? '#3A1520' : p.tone }} />
-        )}
-        <LinearGradient colors={['rgba(21,20,25,0.15)', 'rgba(21,20,25,0.55)', color.ink]} locations={[0, 0.55, 0.98]} style={{ position: 'absolute', inset: 0 }} />
-      </View>
-
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 16, height: insets.top + 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        {left ?? <View />}
-        {right ?? <View />}
-      </View>
-
-      <View style={{ alignItems: 'center', paddingHorizontal: 24, marginTop: 6, gap: 8 }}>
-        <View>
-          <Avatar id={id} size={104} ring />
-          <Glass radius={13} style={{ position: 'absolute', right: -14, bottom: 2, height: 26, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <IconGlobe size={13} c={color.paper} />
-            <Mono size={9} c={color.paper}>{localTime(p.city, Date.now())}</Mono>
-          </Glass>
+      <View style={{ height: coverH, overflow: 'hidden', backgroundColor: me ? '#3A1520' : p.tone }}>
+        {coverSrc ? <Image source={coverSrc} style={{ position: 'absolute', inset: 0 }} contentFit="cover" transition={200} /> : null}
+        <LinearGradient colors={['rgba(0,0,0,0.38)', 'rgba(0,0,0,0)']} locations={[0, 0.5]} style={{ position: 'absolute', inset: 0 }} />
+        <LinearGradient colors={['rgba(0,0,0,0)', color.ink]} locations={[0.62, 1]} style={{ position: 'absolute', inset: 0 }} />
+        <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          {left ?? <View />}
+          {right ?? <View />}
         </View>
-        <Txt style={{ marginTop: 4, fontFamily: font.black, fontSize: 34, lineHeight: 36, letterSpacing: -1.1 }}>{name}</Txt>
+        {me ? (
+          <Press accessibilityRole="button" accessibilityLabel="Change cover photo" onPress={() => router.push('/edit-profile')} style={{ position: 'absolute', right: 16, bottom: 18 }}>
+            <Dark>
+              <Glass radius={15} style={{ height: 30, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <IconPhoto size={14} c={darkColors.paper} />
+                <Mono size={8} c={darkColors.paper}>COVER</Mono>
+              </Glass>
+            </Dark>
+          </Press>
+        ) : null}
+      </View>
+
+      <View style={{ alignItems: 'center', paddingHorizontal: 24, marginTop: -58, gap: 6 }}>
+        <View>
+          <View style={{ padding: 4, borderRadius: 60, backgroundColor: color.ink }}>
+            <Avatar id={id} size={108} />
+          </View>
+          <Dark>
+            <Glass radius={13} style={{ position: 'absolute', right: -16, bottom: 8, height: 26, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <IconGlobe size={13} c={darkColors.paper} />
+              <Mono size={9} c={darkColors.paper}>{localTime(p.city, Date.now())}</Mono>
+            </Glass>
+          </Dark>
+        </View>
+        <View style={{ marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Txt style={{ fontFamily: font.black, fontSize: 34, lineHeight: 38, letterSpacing: -1.1 }}>{name}</Txt>
+          <Press accessibilityRole="button" hapticOn={null} disabled={!verified} onPress={() => toast(me ? 'You’re verified. The seal shows next to your name everywhere' : `${p.name} is verified. MoodRiff checked it’s really them`)}>
+            <Verified id={id} size={24} />
+          </Press>
+        </View>
         <Mono c={color.t(0.72)}>{`@${p.handle} · ${p.city}`}</Mono>
-        {bio ? <Txt style={{ fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: color.t(0.86), textAlign: 'center' }}>{bio}</Txt> : null}
+        {bio ? <Txt style={{ marginTop: 2, fontFamily: font.semibold, fontSize: 15, lineHeight: 20, color: color.t(0.86), textAlign: 'center' }}>{bio}</Txt> : null}
         {status ? (
-          <GlassChip style={{ height: 28, borderRadius: 14 }}>
+          <GlassChip style={{ marginTop: 2, height: 28, borderRadius: 14 }}>
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: '#3DDC84' }} />
             <Txt style={{ fontFamily: font.bold, fontSize: 12 }}>{status}</Txt>
           </GlassChip>
@@ -166,7 +186,7 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
                 <Glass tone="solid" radius={20} style={{ flex: 1, padding: 14, gap: 4 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <IconBolt size={16} c={color.blush} />
-                    <Txt style={{ fontFamily: font.black, fontSize: 22 }}>{`${streak} days`}</Txt>
+                    <Txt style={{ fontFamily: font.black, fontSize: 22 }}>{`${streak} ${streak === 1 ? 'day' : 'days'}`}</Txt>
                   </View>
                   <Mono size={8}>CATCH STREAK</Mono>
                 </Glass>

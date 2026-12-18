@@ -13,6 +13,8 @@ export interface Person {
   bio?: string;
   followers: number;
   following: number;
+  /** Blue-tick equivalent: a known creator whose identity MoodRiff has checked. */
+  verified?: boolean;
 }
 
 /** Procedural stand-in footage until real clips exist. */
@@ -109,6 +111,8 @@ export interface Message {
   at: number;
   /** A link this message points at (shown as a clip chip). */
   linkId?: string;
+  /** The message this one answers. */
+  replyTo?: string;
 }
 
 export interface Conversation {

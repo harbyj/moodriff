@@ -34,7 +34,7 @@ export interface MoodRiffRepository {
   finishOnboarding(join: boolean): void;
   addLink(chainId: string, parentId: string | null, media: Media, duration: number, caption?: string): Link;
   passLink(chainId: string, linkId: string, to: string, note?: string): void;
-  sendMessage(conversationId: string, text: string): void;
+  sendMessage(conversationId: string, text: string, extra?: { replyTo?: string; linkId?: string }): void;
   /** Returns the DM conversation with a person, creating it if needed. */
   openDM(personId: string): string;
   markConversationRead(conversationId: string): void;

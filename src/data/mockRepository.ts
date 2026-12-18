@@ -99,10 +99,10 @@ export function createMockRepository(): MoodRiffRepository {
       if (reply) setTimeout(() => postTo(dm, { author: to, text: reply }, true), 2500);
     },
 
-    sendMessage(conversationId, text) {
+    sendMessage(conversationId, text, extra) {
       const t = text.trim();
-      if (!t) return;
-      postTo(conversationId, { author: 'you', text: t });
+      if (!t && !extra?.linkId) return;
+      postTo(conversationId, { author: 'you', text: t, ...(extra?.replyTo ? { replyTo: extra.replyTo } : {}), ...(extra?.linkId ? { linkId: extra.linkId } : {}) });
       const conv = state.conversations.find((c) => c.id === conversationId);
       if (!conv) return;
       const chain = conv.chainId ? state.chains.find((c) => c.id === conv.chainId) : undefined;

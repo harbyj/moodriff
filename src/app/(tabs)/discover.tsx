@@ -23,6 +23,7 @@ import { localTime } from '@/lib/cities';
 import { uiStore } from '@/lib/ui';
 import { color, font } from '@/theme/tokens';
 import { Dark, useColors } from '@/theme/colors';
+import { Verified } from '@/components/Verified';
 
 const WAYS = [
   { href: '/elsewhere', title: 'Elsewhere', line: 'Same prompt as a stranger far away. Blind reveal.', still: 'dw-kenji', icon: <IconSplit size={18} c={color.paper} /> },
@@ -174,7 +175,7 @@ export default function Discover() {
                 <Press accessibilityRole="link" onPress={() => router.push({ pathname: '/profile/[id]', params: { id } })} hapticOn={null} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Avatar id={id} size={40} />
                   <View style={{ flex: 1 }}>
-                    <Txt numberOfLines={1} style={{ fontFamily: font.black, fontSize: 15 }}>{p.name}</Txt>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt numberOfLines={1} style={{ fontFamily: font.black, fontSize: 15 }}>{p.name}</Txt><Verified id={id} size={14} /></View>
                     <Mono size={8} numberOfLines={1}>{`${p.city} · ${localTime(p.city, Date.now())}`}</Mono>
                   </View>
                 </Press>
