@@ -8,6 +8,7 @@ import { localTime } from '@/lib/cities';
 import { color } from '@/theme/tokens';
 import { useColors } from '@/theme/colors';
 import { MediaView } from './Media';
+import { reduced } from '@/lib/motion';
 import { Mono } from './Txt';
 
 /**
@@ -15,7 +16,7 @@ import { Mono } from './Txt';
  * the cup: it leaves the old frame on the right and enters the new one on
  * the left, so the cup flies city to city without a visible cut.
  */
-export function ClipStage({ link, index, progress, playing }: { link: Link; index: number; progress: SharedValue<number>; playing: boolean }) {
+export function ClipStage({ link, index, progress, playing, whip = true }: { link: Link; index: number; progress: SharedValue<number>; playing: boolean; whip?: boolean }) {
   const color = useColors();
   const { width } = useWindowDimensions();
   const [prev, setPrev] = useState<{ link: Link; dir: 1 | -1 } | null>(null);
@@ -26,12 +27,19 @@ export function ClipStage({ link, index, progress, playing }: { link: Link; inde
     const before = last.current;
     last.current = { link, index };
     if (!before || before.link.id === link.id) return;
+    if (!whip || reduced()) {
+      // Arrived by a finger slide (or reduce motion): no second transition.
+      setPrev(null);
+      t.setValue(1);
+      return;
+    }
     const dir: 1 | -1 = index >= before.index ? 1 : -1;
     setPrev({ link: before.link, dir });
     t.setValue(0);
-    const a = Animated.timing(t, { toValue: 1, duration: 420, easing: Easing.bezier(0.7, 0, 0.2, 1), useNativeDriver: true });
+    const a = Animated.timing(t, { toValue: 1, duration: 480, easing: Easing.bezier(0.65, 0, 0.25, 1), useNativeDriver: true });
     a.start(({ finished }) => finished && setPrev(null));
     return () => a.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [link, index, t]);
 
   const d = prev?.dir ?? 1;

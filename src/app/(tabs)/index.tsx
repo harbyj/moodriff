@@ -1,8 +1,8 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { Pop, Swap } from '@/components/Motion';
 import * as ScreenOrientation from 'expo-screen-orientation';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, PanResponder, Platform, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Animated, FlatList, PanResponder, Platform, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -215,19 +215,79 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
     haptic.tap();
     player.seek(next);
   };
+  // The frame follows your finger, the next or previous link peeks in from
+  // the side, and letting go glides it into place (or springs back).
+  const drag = useRef(new Animated.Value(0)).current;
+  const slid = useRef(false); // the next link change came from a slide: no whip-pan
+  const pendingReset = useRef(false);
+  const crossed = useRef(false);
+  const edges = useRef({ prev: false, next: false, width });
+  edges.current = { prev: player.index > 0, next: player.index < path.length - 1, width };
+  useLayoutEffect(() => {
+    if (pendingReset.current) {
+      pendingReset.current = false;
+      drag.setValue(0);
+    }
+    slid.current = false;
+  }, [player.index, drag]);
+  const snapBack = (v = 0) =>
+    Animated.spring(drag, { toValue: 0, velocity: v, damping: 26, stiffness: 300, mass: 0.9, useNativeDriver: true }).start();
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 14 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
         onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          drag.stopAnimation();
+          crossed.current = false;
+        },
+        onPanResponderMove: (_, g) => {
+          const { prev, next, width: w } = edges.current;
+          const open = g.dx < 0 ? next : prev;
+          // Rubber band where there is nothing to slide to.
+          const x = open ? g.dx : g.dx * 0.28;
+          drag.setValue(x);
+          const past = open && Math.abs(g.dx) > w * 0.28;
+          if (past !== crossed.current) {
+            crossed.current = past;
+            if (past) haptic.tap();
+          }
+        },
         onPanResponderRelease: (_, g) => {
           swipedAt.current = Date.now();
-          if (g.dx < -48 || g.vx < -0.5) step.current(1);
-          else if (g.dx > 48 || g.vx > 0.5) step.current(-1);
+          const { prev, next, width: w } = edges.current;
+          const d: 1 | -1 = g.dx < 0 ? 1 : -1;
+          const open = d === 1 ? next : prev;
+          const go = open && (Math.abs(g.dx) > w * 0.28 || Math.abs(g.vx) > 0.45);
+          if (!go) {
+            snapBack(g.vx);
+            if (!open && Math.abs(g.dx) > 40) step.current(d); // explains the end (toast / thud)
+            return;
+          }
+          Animated.spring(drag, {
+            toValue: -d * w,
+            velocity: g.vx,
+            damping: 30,
+            stiffness: 260,
+            mass: 0.9,
+            overshootClamping: true,
+            restDisplacementThreshold: 2,
+            restSpeedThreshold: 2,
+            useNativeDriver: true,
+          }).start(({ finished }) => {
+            if (!finished) return;
+            slid.current = true;
+            pendingReset.current = true;
+            step.current(d);
+          });
         },
+        onPanResponderTerminate: () => snapBack(),
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+  const prevLink = path[player.index - 1];
+  const nextLink = path[player.index + 1];
 
   // Single tap pauses, double tap riffs.
   const lastTap = useRef(0);
@@ -274,8 +334,11 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
   return (
     <View style={{ height, backgroundColor: color.ink }}>
       <View {...pan.panHandlers} style={{ height, overflow: 'hidden', backgroundColor: '#2B2630' }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: drag }] }]}>
+          {prevLink ? <Thumb link={prevLink} style={{ position: 'absolute', top: 0, bottom: 0, left: -width, width }} /> : null}
+          {nextLink ? <Thumb link={nextLink} style={{ position: 'absolute', top: 0, bottom: 0, left: width, width }} /> : null}
         <View ref={frame} collapsable={false} style={StyleSheet.absoluteFill}>
-          {cur ? <ClipStage link={cur} index={player.index} progress={player.local} playing={active && player.playing} /> : null}
+          {cur ? <ClipStage link={cur} index={player.index} progress={player.local} playing={active && player.playing} whip={!slid.current} /> : null}
           {capturing && person ? (
             <View style={{ position: 'absolute', left: 16, bottom: 16, gap: 4 }}>
               <Wordmark size={20} />
@@ -283,6 +346,7 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
             </View>
           ) : null}
         </View>
+        </Animated.View>
         <Press
           accessibilityLabel={player.playing ? 'Pause' : 'Play'}
           accessibilityHint="Double tap to riff. Swipe sideways for the next or previous link"
