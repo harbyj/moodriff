@@ -12,6 +12,8 @@ export interface Snapshot {
   conversations: Conversation[];
   comments: Comment[];
   riffs: Record<string, Riffs>;
+  /** Views per link. */
+  views: Record<string, number>;
   /** People you follow. */
   follows: Record<string, boolean>;
   me: { id: 'you'; onboarded: boolean; joined: boolean };
@@ -58,6 +60,13 @@ export interface MoodRiffRepository {
   pickForCut(chainId: string, linkId: string): void;
   /** Remove a link (and anything that follows only it). */
   removeLink(chainId: string, linkId: string): void;
+  /** Your own link: change its caption or download setting. */
+  editLink(chainId: string, linkId: string, patch: { caption?: string; noDownload?: boolean }): void;
+  /** Count a view (once per link per session). */
+  view(linkId: string): void;
+  unriff(chainId: string): void;
+  editComment(commentId: string, text: string): void;
+  deleteChain(chainId: string): void;
   /** Prototype only: fast-forward time so the next part of the story arrives. */
   advanceStory(): void;
 }

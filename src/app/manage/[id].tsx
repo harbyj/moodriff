@@ -25,6 +25,7 @@ export default function Manage() {
   const chain = useChain(id);
   const repo = useRepo();
   const [sel, setSel] = useState<Link | null>(null);
+  const [sureDelete, setSureDelete] = useState(false);
   if (!chain) return null;
   const cut = chain.cut.map((x) => chain.links.find((l) => l.id === x)!).filter(Boolean);
   const others = chain.links.filter((l) => !chain.cut.includes(l.id));
@@ -129,8 +130,22 @@ export default function Manage() {
         </Group>
       </Section>
 
-      <View style={{ paddingHorizontal: 16, marginTop: 26 }}>
+      <View style={{ paddingHorizontal: 16, marginTop: 26, gap: 10 }}>
         <Button tone="outline" label="Watch it" onPress={() => router.navigate('/')} />
+        <Button
+          tone="outline"
+          label={sureDelete ? 'Tap again to delete the whole chain' : 'Delete chain'}
+          onPress={() => {
+            if (!sureDelete) {
+              setSureDelete(true);
+              return;
+            }
+            repo.deleteChain(chain.id);
+            toast('Chain deleted');
+            router.dismissAll();
+            router.navigate('/');
+          }}
+        />
       </View>
 
       <Sheet visible={!!sel} onClose={() => setSel(null)} title={sel ? `${PEOPLE[sel.author]?.name?.toUpperCase()} · ${PEOPLE[sel.author]?.city?.toUpperCase()}` : ''}>

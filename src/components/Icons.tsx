@@ -386,3 +386,16 @@ export const IconSliders = ({ size = 20, c = '#fff', w }: P) => (
     <Circle cx={8.8} cy={16.5} r={2.3} />
   </Ico>
 );
+
+export const IconChart = ({ size = 20, c = '#fff', w }: P) => (
+  <Ico size={size} c={c} w={w}>
+    <Path d="M5 19.5V13M10 19.5V8.5M15 19.5V11M20 19.5V5" />
+  </Ico>
+);
+
+export const IconEye = ({ size = 20, c = '#fff', w }: P) => (
+  <Ico size={size} c={c} w={w}>
+    <Path d="M2.8 12c2-4 5.3-6.2 9.2-6.2s7.2 2.2 9.2 6.2c-2 4-5.3 6.2-9.2 6.2S4.8 16 2.8 12z" />
+    <Circle cx={12} cy={12} r={2.8} />
+  </Ico>
+);

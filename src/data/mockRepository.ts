@@ -13,11 +13,13 @@ export function createMockRepository(): MoodRiffRepository {
     conversations: seedConversations(),
     comments: seedComments(),
     riffs: seedRiffs(),
+    views: {},
     follows: { noor: true, yuna: true, sam: true },
     me: { id: 'you', onboarded: false, joined: false },
     story: 'waiting',
   };
   const listeners = new Set<() => void>();
+  const seen = new Set<string>();
   const set = (next: Partial<Snapshot>) => {
     state = { ...state, ...next };
     listeners.forEach((l) => l());
@@ -281,6 +283,36 @@ export function createMockRepository(): MoodRiffRepository {
     reportComment(id) {
       // A real backend queues this for review; the prototype hides it for you.
       set({ comments: state.comments.filter((c) => c.id !== id) });
+    },
+
+    unriff(chainId) {
+      const r = state.riffs[chainId];
+      if (!r?.mine) return;
+      set({ riffs: { ...state.riffs, [chainId]: { count: Math.max(0, r.count - 1), mine: false } } });
+    },
+
+    editLink(chainId, linkId, patch) {
+      updateChain(chainId, (c) => ({ ...c, links: c.links.map((l) => (l.id === linkId ? { ...l, ...patch, caption: patch.caption !== undefined ? patch.caption.trim() || undefined : l.caption } : l)) }));
+    },
+
+    view(linkId) {
+      if (seen.has(linkId)) return;
+      seen.add(linkId);
+      set({ views: { ...state.views, [linkId]: (state.views[linkId] ?? 0) + 1 } });
+    },
+
+    editComment(id, text) {
+      const t = text.trim();
+      if (!t) return;
+      set({ comments: state.comments.map((c) => (c.id === id ? { ...c, text: t, edited: true } : c)) });
+    },
+
+    deleteChain(chainId) {
+      set({
+        chains: state.chains.filter((c) => c.id !== chainId),
+        comments: state.comments.filter((c) => c.chainId !== chainId),
+        conversations: state.conversations.filter((c) => c.chainId !== chainId),
+      });
     },
 
     riff(chainId) {

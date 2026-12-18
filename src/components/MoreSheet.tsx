@@ -1,22 +1,70 @@
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
+import { useState } from 'react';
 
-import { IconBookmark, IconChat, IconEdit, IconEyeOff, IconFlag, IconLock, IconMute, IconQR, IconSound } from './Icons';
+import { IconChart, IconBookmark, IconChat, IconEdit, IconEyeOff, IconFlag, IconLinkCopy, IconLock, IconMute, IconQR, IconSound, IconTrash } from './Icons';
+import { useRepo } from '@/data/store';
 import { extras } from '@/lib/extras';
 import { Sheet, SheetRow } from './Sheet';
 import { PEOPLE } from '@/data/mock';
-import type { Chain, Conversation } from '@/data/types';
+import type { Chain, Conversation, Link } from '@/data/types';
 import { toast, uiStore, useUI } from '@/lib/ui';
 import { color } from '@/theme/tokens';
 import { useColors } from '@/theme/colors';
 
-/** The "more" menu on a chain: crew chat, sound, not interested, report. */
-export function MoreSheet({ visible, onClose, chain, chat, following }: { visible: boolean; onClose: () => void; chain: Chain; chat?: Conversation; following?: boolean }) {
+/** The "more" menu on a chain: your link's tools, crew chat, sound, not interested, report. */
+export function MoreSheet({ visible, onClose, chain, link, chat, following }: { visible: boolean; onClose: () => void; chain: Chain; link?: Link; chat?: Conversation; following?: boolean }) {
   const color = useColors();
+  const repo = useRepo();
+  const [sure, setSure] = useState(false);
+  const mine = link?.author === 'you';
+  const after = link ? chain.links.filter((l) => l.parentId === link.id).length : 0;
+  const close = () => {
+    setSure(false);
+    onClose();
+  };
   const ui = useUI();
   const crew = new Set(chain.links.map((l) => l.author));
   const inCrew = crew.has('you');
   return (
-    <Sheet visible={visible} onClose={onClose} title={chain.title.toUpperCase()}>
+    <Sheet visible={visible} onClose={close} title={chain.title.toUpperCase()}>
+      {mine && link ? (
+        <>
+          <SheetRow
+            icon={<IconChart size={20} c={color.paper} />}
+            label="Insights"
+            detail="Views, riffs, saves, shares, who caught it, where it was watched"
+            onPress={() => {
+              close();
+              router.push({ pathname: '/insights', params: { chainId: chain.id, linkId: link.id } });
+            }}
+          />
+          <SheetRow
+            icon={<IconEdit size={20} c={color.paper} />}
+            label="Edit your link"
+            detail="Caption and download setting. The clip itself stays as filmed"
+            onPress={() => {
+              close();
+              router.push({ pathname: '/edit-link', params: { chainId: chain.id, linkId: link.id } });
+            }}
+          />
+          <SheetRow
+            icon={<IconTrash size={20} c={color.blush} />}
+            label={sure ? 'Tap again to delete for good' : 'Delete your link'}
+            detail={after ? `${after} link${after === 1 ? '' : 's'} caught from yours come off with it` : 'Removed from the chain and your profile'}
+            danger
+            onPress={() => {
+              if (!sure) {
+                setSure(true);
+                return;
+              }
+              repo.removeLink(chain.id, link.id);
+              close();
+              toast('Your link was deleted');
+            }}
+          />
+        </>
+      ) : null}
       {chain.starter === 'you' ? (
         <SheetRow
           icon={<IconEdit size={20} c={color.paper} />}
@@ -43,7 +91,7 @@ export function MoreSheet({ visible, onClose, chain, chat, following }: { visibl
         detail="Get told when someone catches it and when it finishes"
         onPress={() => {
           uiStore.toggleFollow(chain.id);
-          onClose();
+          close();
           toast(following ? 'Unfollowed' : 'Following. We’ll tell you when it moves');
         }}
       />
@@ -90,15 +138,26 @@ export function MoreSheet({ visible, onClose, chain, chat, following }: { visibl
         />
       ) : null}
       <SheetRow
-        icon={<IconFlag size={20} c={color.blush} />}
-        label="Report"
-        detail="Tell us if a link breaks the rules. The crew is not told who reported."
-        danger
+        icon={<IconLinkCopy size={20} c={color.paper} />}
+        label="Copy link"
         onPress={() => {
-          onClose();
-          toast('Thanks. A person will review it');
+          Clipboard.setStringAsync(`https://moodriff.app/c/${chain.id}${link ? `/${link.id}` : ''}`).catch(() => {});
+          close();
+          toast('Link copied');
         }}
       />
+      {!mine ? (
+        <SheetRow
+          icon={<IconFlag size={20} c={color.blush} />}
+          label="Report"
+          detail="Tell us if a link breaks the rules. The crew is not told who reported."
+          danger
+          onPress={() => {
+            close();
+            router.push({ pathname: '/report', params: link ? { kind: 'link', id: link.id, chainId: chain.id } : { kind: 'chain', id: chain.id } });
+          }}
+        />
+      ) : null}
     </Sheet>
   );
 }

@@ -10,7 +10,7 @@ import { Avatar } from '@/components/Avatar';
 import { Seam } from '@/components/Brand';
 import { Glass } from '@/components/Glass';
 import { Thumb } from '@/components/Thumb';
-import { IconClose, IconFlag, IconHeart, IconLinkCopy, IconPin, IconPlay, IconSend, IconTrash } from '@/components/Icons';
+import { IconClose, IconEdit, IconFlag, IconHeart, IconLinkCopy, IconPin, IconPlay, IconSend, IconTrash } from '@/components/Icons';
 import { MediaView } from '@/components/Media';
 import { haptic, Press } from '@/components/Press';
 import { Sheet, SheetRow } from '@/components/Sheet';
@@ -49,6 +49,7 @@ function CommentsScreen() {
   const [only, setOnly] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
+  const [editing, setEditing] = useState<Comment | null>(null);
   const [about, setAbout] = useState<string | null>(linkId || null);
   const [menu, setMenu] = useState<Comment | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
@@ -77,6 +78,13 @@ function CommentsScreen() {
     const t = text.trim();
     if (!t) return;
     haptic.tap();
+    if (editing) {
+      repo.editComment(editing.id, t);
+      setEditing(null);
+      setText('');
+      toast('Comment edited');
+      return;
+    }
     repo.addComment(chain.id, t, { parentId: replyTo?.parentId ?? replyTo?.id, linkId: replyTo ? undefined : (about ?? undefined) });
     if (replyTo) setOpen((o) => ({ ...o, [replyTo.parentId ?? replyTo.id]: true }));
     setText('');
@@ -182,7 +190,14 @@ function CommentsScreen() {
       />
 
       <View style={{ paddingHorizontal: 12, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) + 4, gap: 8 }}>
-        {replyTo ? (
+        {editing ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Mono size={9} c={color.ash} style={{ flex: 1 }}>EDITING YOUR COMMENT</Mono>
+            <Press accessibilityLabel="Cancel edit" onPress={() => { setEditing(null); setText(''); }} style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
+              <IconClose size={14} c={color.ash} />
+            </Press>
+          </View>
+        ) : replyTo ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Mono size={9} c={color.ash} style={{ flex: 1 }}>{`REPLYING TO ${PEOPLE[replyTo.author]?.name.toUpperCase()}`}</Mono>
             <Press accessibilityLabel="Cancel reply" onPress={() => { setReplyTo(null); setText(''); }} style={{ width: 28, height: 28, alignItems: 'center', justifyContent: 'center' }}>
@@ -218,7 +233,7 @@ function CommentsScreen() {
             ref={input}
             value={text}
             onChangeText={setText}
-            placeholder={replyTo ? 'Write a reply' : 'Add a comment'}
+            placeholder={editing ? 'Edit your comment' : replyTo ? 'Write a reply' : 'Add a comment'}
             placeholderTextColor={color.smoke}
             selectionColor={color.red}
             multiline
@@ -237,7 +252,17 @@ function CommentsScreen() {
       </View>
       </View>
 
-      <CommentMenu c={menu} chain={chain} onClose={() => setMenu(null)} />
+      <CommentMenu
+        c={menu}
+        chain={chain}
+        onClose={() => setMenu(null)}
+        onEdit={(c) => {
+          setReplyTo(null);
+          setEditing(c);
+          setText(c.text);
+          setTimeout(() => input.current?.focus(), 50);
+        }}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -311,6 +336,7 @@ function CommentRow({
             ) : null}
           </View>
           <Rich text={c.text} />
+          {c.edited ? <Mono size={7} style={{ marginTop: 2 }}>EDITED</Mono> : null}
           {link && !reply ? (
             <Press
               accessibilityRole="button"
@@ -380,7 +406,7 @@ function Rich({ text }: { text: string }) {
   );
 }
 
-function CommentMenu({ c, chain, onClose }: { c: Comment | null; chain: Chain; onClose: () => void }) {
+function CommentMenu({ c, chain, onClose, onEdit }: { c: Comment | null; chain: Chain; onClose: () => void; onEdit: (c: Comment) => void }) {
   const color = useColors();
   const repo = useRepo();
   const [last, setLast] = useState<Comment | null>(c);
@@ -434,6 +460,17 @@ function CommentMenu({ c, chain, onClose }: { c: Comment | null; chain: Chain; o
           />
           {mine ? (
             <SheetRow
+              icon={<IconEdit size={20} c={color.paper} />}
+              label="Edit"
+              detail="Shows as edited"
+              onPress={() => {
+                onEdit(cm);
+                onClose();
+              }}
+            />
+          ) : null}
+          {mine ? (
+            <SheetRow
               icon={<IconTrash size={20} c={color.blush} />}
               label="Delete"
               detail="Replies to it go too"
@@ -451,9 +488,9 @@ function CommentMenu({ c, chain, onClose }: { c: Comment | null; chain: Chain; o
               detail="Hidden for you while a person reviews it"
               danger
               onPress={() => {
-                repo.reportComment(cm.id);
                 onClose();
-                toast('Reported. Thanks');
+                router.push({ pathname: '/report', params: { kind: 'comment', id: cm.id, chainId: chain.id } });
+                repo.reportComment(cm.id);
               }}
             />
           )}

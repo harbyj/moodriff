@@ -18,6 +18,7 @@ import { extras, useExtras, VIBES } from '@/lib/extras';
 import { MoreSheet } from '@/components/MoreSheet';
 import { RiffBurst } from '@/components/RiffBurst';
 import { SaveSheet } from '@/components/SaveSheet';
+import { compactNum, viewsOf } from '@/data/views';
 import { ClipStage } from '@/components/ClipStage';
 import { EditBay } from '@/components/EditBay';
 import { useNavHeight } from '@/components/NavBar';
@@ -183,6 +184,10 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
   const [bursts, setBursts] = useState<{ id: number; x: number; y: number }[]>([]);
   const riffs = snap.riffs[chain.id] ?? { count: 0, mine: false };
   const comments = snap.comments.filter((c) => c.chainId === chain.id).length;
+  const views = cur ? viewsOf(snap, cur) : 0;
+  useEffect(() => {
+    if (active && cur) repo.view(cur.id);
+  }, [active, cur, repo]);
 
   // A comment's link chip asks Watch to jump to that link.
   const jump = ui.jump;
@@ -371,7 +376,7 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
         ) : null}
 
         <Glass radius={32} style={{ position: 'absolute', right: 14, bottom: stripBottom + 88 + 24, width: 62, paddingVertical: 14, alignItems: 'center', gap: 14 }}>
-          <Press accessibilityRole="button" accessibilityState={{ selected: riffs.mine }} accessibilityLabel={`Riff, ${riffs.count}`} hapticOn={null} onPress={() => riff(width / 2, height * 0.4)} style={styles.rail}>
+          <Press accessibilityRole="button" accessibilityState={{ selected: riffs.mine }} accessibilityLabel={`Riff, ${riffs.count}`} accessibilityHint="Tap again to undo" hapticOn={null} onPress={() => (riffs.mine ? (haptic.tap(), repo.unriff(chain.id)) : riff(width / 2, height * 0.4))} style={styles.rail}>
             <Pop value={riffs.count} to={1.35} style={{ height: 24, justifyContent: 'center' }}>
               <LinkMark width={30} first={color.paper} second={riffs.mine ? color.red : color.t(0.55)} tail={false} />
             </Pop>
@@ -417,7 +422,7 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
                   <Avatar id={person.id} size={38} />
                   <View>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Txt style={{ fontFamily: font.black, fontSize: 16, lineHeight: 19 }}>{person.name}</Txt><Verified id={person.id} size={14} /></View>
-                    <Mono size={8} c={color.t(0.75)}>{`${person.city} · ${localTime(person.city, Date.now())}`}</Mono>
+                    <Mono size={8} c={color.t(0.75)}>{`${person.city} · ${localTime(person.city, Date.now())} · ${compactNum(views)} VIEWS`}</Mono>
                   </View>
                 </Press>
                 {!follows ? (
@@ -473,7 +478,7 @@ const ChainPage = memo(function ChainPage({ chain, height, active }: { chain: Ch
         </View>
       </View>
       <SaveSheet visible={sheet === 'save'} onClose={() => setSheet(null)} chain={chain} path={path} index={player.index} onFrame={saveFrame} />
-      <MoreSheet visible={sheet === 'more'} onClose={() => setSheet(null)} chain={chain} chat={chat} following={following} />
+      <MoreSheet visible={sheet === 'more'} onClose={() => setSheet(null)} chain={chain} link={cur} chat={chat} following={following} />
     </View>
   );
 });

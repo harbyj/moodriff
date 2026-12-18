@@ -44,6 +44,8 @@ export interface Link {
   tone: string;
   createdAt: number;
   caption?: string;
+  /** Author allows people to download this link. */
+  noDownload?: boolean;
 }
 
 export type Mood = 'Playful' | 'Tender' | 'Chaotic' | 'Late night';
@@ -145,6 +147,7 @@ export interface Comment {
   reactions: Record<string, number>;
   mine: string[];
   pinned?: boolean;
+  edited?: boolean;
 }
 
 /** Double-tap reactions on a chain. */

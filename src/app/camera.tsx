@@ -110,6 +110,7 @@ function CameraScreen() {
     fromDraft ? { media: fromDraft.uri ? { type: 'video', uri: fromDraft.uri } : { type: 'scene', scene: SCENES.youCounter }, duration: fromDraft.seconds } : null,
   );
   const [warn, setWarn] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
   const cam = useRef<CameraView>(null);
   const startedAt = useRef(0);
   const held = useRef(false);
@@ -575,7 +576,7 @@ function CameraScreen() {
         {/* Top: close, timecode, progress */}
         <View style={{ position: 'absolute', top: insets.top + 6, left: 12, right: 12, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Press accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => router.back()} hitSlop={6}>
+            <Press accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => (done && clip && !fromDraft ? setLeaving(true) : router.back())} hitSlop={6}>
               <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <IconClose c={color.paper} />
               </Glass>
@@ -772,6 +773,21 @@ function CameraScreen() {
           </View>
         ) : null}
       </View>
+      {leaving ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end', padding: 12, paddingBottom: insets.bottom + 12 }]}>
+          <Appear y={30}>
+            <View style={{ borderRadius: 28, backgroundColor: color.panel, padding: 20, gap: 10 }}>
+              <Txt style={{ fontFamily: font.black, fontSize: 22, letterSpacing: -0.5 }}>Keep this take?</Txt>
+              <Txt style={{ fontFamily: font.semibold, fontSize: 14, lineHeight: 19, color: color.ash, marginBottom: 6 }}>Save it to Drafts and finish it later, or throw it away.</Txt>
+              <Button tone="paper" height={50} label="Save to Drafts" onPress={saveDraft} />
+              <Button tone="outline" height={50} label="Discard take" onPress={() => router.back()} />
+              <Press accessibilityRole="button" onPress={() => setLeaving(false)} style={{ height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt style={{ fontFamily: font.bold, fontSize: 14, color: color.ash }}>Keep editing</Txt>
+              </Press>
+            </View>
+          </Appear>
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -79,9 +79,9 @@ export function SaveSheet({
         <SheetRow
           icon={spin('clip') ?? <IconDownload size={20} c={color.paper} />}
           label={`Save ${who.name}’s link`}
-          detail={`Full clip with the moodriff mark and ${who.name}’s credit`}
+          detail={link.noDownload && link.author !== 'you' ? `${who.name} turned off downloads for this link` : `Full clip with the moodriff mark and ${who.name}’s credit`}
           note={`LINK ${pad2(index + 1)} · ${link.duration.toFixed(1)}S`}
-          disabled={!clip || !!busy}
+          disabled={!clip || !!busy || (!!link.noDownload && link.author !== 'you')}
           onPress={() => clip && run('clip', clip, `Link ${pad2(index + 1)} saved to Photos`)}
         />
       ) : null}

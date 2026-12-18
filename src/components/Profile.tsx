@@ -20,7 +20,8 @@ import { Swap } from './Motion';
 import { Avatar } from './Avatar';
 import { LinkMark, Seam } from './Brand';
 import { Glass, GlassChip, Segmented } from './Glass';
-import { IconBolt, IconGlobe, IconPhoto, IconSend } from './Icons';
+import { IconBolt, IconGlobe, IconPhoto, IconPlay, IconSend } from './Icons';
+import { compactNum, viewsOf } from '@/data/views';
 import { Verified, useVerified } from './Verified';
 import { TextInput } from 'react-native';
 import { extras, useExtras } from '@/lib/extras';
@@ -265,6 +266,10 @@ export function ProfileView({ id, first, left, right }: { id: string; first?: { 
                         style={{ aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: darkColors.panel }}>
                         <Thumb link={link} style={{ position: 'absolute', inset: 0 }} />
                         <LinearGradient colors={['rgba(21,20,25,0)', 'rgba(21,20,25,0.85)']} locations={[0.45, 1]} style={{ position: 'absolute', inset: 0 }} />
+                        <View style={{ position: 'absolute', left: 7, top: 7, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 6, height: 20, borderRadius: 10, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+                          <IconPlay size={9} c={darkColors.paper} />
+                          <Mono c={darkColors.paper} size={8}>{compactNum(viewsOf(snap, link))}</Mono>
+                        </View>
                         <View style={{ position: 'absolute', left: 8, right: 8, bottom: 8, gap: 2 }}>
                           <Mono c={darkColors.paper} size={8}>{`LINK ${String(n).padStart(2, '0')}`}</Mono>
                           <Txt numberOfLines={1} style={{ fontFamily: font.heavy, fontSize: 11 }}>{chain.title}</Txt>

@@ -62,6 +62,8 @@ type Extras = {
   verify: 'none' | 'review' | 'verified';
   /** Reactions you left on chat messages, by message id. */
   reactions: Record<string, string>;
+  /** Things you reported (demo; a real backend queues them for review). */
+  reports: { kind: string; id: string; reason: string; at: number }[];
   guestbook: Record<string, GuestNote[]>;
   drafts: Draft[];
   circles: Circle[];
@@ -96,6 +98,7 @@ let s: Extras = {
   profile: { name: 'You', bio: 'Lisbon. Here for the chains.', status: 'Up early, catching everything', pronouns: '', site: '', pinned: 'mine', cover: 'red-cup' },
   verify: 'none',
   reactions: { m4: '😂', y1: '❤️' },
+  reports: [],
   guestbook: {
     you: [
       { id: 'g1', author: 'yuna', text: 'Your kitchen light is unreal. Pass me the next one.', at: now - 5 * H },
@@ -192,6 +195,9 @@ export const extras = {
   },
   dropVerify() {
     set({ verify: 'none' });
+  },
+  report(kind: string, id: string, reason: string) {
+    set({ reports: [{ kind, id, reason, at: Date.now() }, ...s.reports] });
   },
   react(messageId: string, emoji: string | null) {
     const next = { ...s.reactions };
