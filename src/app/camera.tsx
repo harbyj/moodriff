@@ -4,9 +4,10 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated as RNAnimated, Easing as RNEasing, PanResponder, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { Appear } from '@/components/Appear';
 import { Seam } from '@/components/Brand';
@@ -32,7 +33,8 @@ const MAX = 6;
 const SHUTTER = 84;
 const RING = 2 * Math.PI * 38;
 
-type Phase = 'idle' | 'count' | 'rec' | 'done';
+type Phase = 'idle' | 'count' | 'rec' | 'flip' | 'rec2' | 'done';
+type Mode = 'back' | 'front' | 'dual';
 
 /** Colour looks. Previewed live as a tint; baked into the file once there's a render backend. */
 const LOOKS = [
@@ -77,6 +79,9 @@ function CameraScreen() {
   const [standIn, setStandIn] = useState(Platform.OS === 'web');
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
+  const [mode, setMode] = useState<Mode>('back');
+  const [pip, setPip] = useState<{ media: Media; duration: number } | null>(null);
+  const [swapped, setSwapped] = useState(false);
   const [ghost, setGhost] = useState<0 | 1 | 2>(parent ? 1 : 0);
   const [flash, setFlash] = useState(false);
   const [timer, setTimer] = useState<0 | 3 | 10>(0);
@@ -112,17 +117,18 @@ function CameraScreen() {
   const asked = camPerm && !camPerm.granted && camPerm.canAskAgain === false;
   const rec = phase === 'rec';
   const done = phase === 'done';
-  const busy = rec || phase === 'count';
+  const busy = rec || phase === 'count' || phase === 'flip' || phase === 'rec2';
+  const dual = mode === 'dual';
   const tint = LOOKS.find((l) => l.key === look)!.tint;
   const ultraWide = lenses.find((l) => /ultra ?wide/i.test(l));
 
   // Live timecode while recording.
   useEffect(() => {
-    if (phase !== 'rec') return;
+    if (phase !== 'rec' && phase !== 'rec2') return;
     const t = setInterval(() => {
       const s = (Date.now() - startedAt.current) / 1000;
       setSecs(s);
-      if (s >= MAX) stop();
+      if (phase === 'rec' && s >= MAX) stop();
     }, 50);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -168,10 +174,7 @@ function CameraScreen() {
       try {
         const res = await cam.current.recordAsync({ maxDuration: MAX });
         const d = Math.min(MAX, Math.max(MIN, (Date.now() - startedAt.current) / 1000));
-        if (res?.uri) {
-          setClip({ media: { type: 'video', uri: res.uri }, duration: Math.round(d * 10) / 10 });
-          setPhase('done');
-        }
+        if (res?.uri) finishMain({ type: 'video', uri: res.uri }, Math.round(d * 10) / 10);
       } catch {
         setWarn('Recording failed. Try again');
         setPhase('idle');
@@ -200,14 +203,56 @@ function CameraScreen() {
     if (granted && cam.current) {
       cam.current.stopRecording();
     } else {
-      setClip({ media: { type: 'scene', scene: SCENES.youCounter }, duration: Math.round(Math.min(MAX, s) * 10) / 10 });
+      finishMain({ type: 'scene', scene: SCENES.youCounter }, Math.round(Math.min(MAX, s) * 10) / 10);
+    }
+  }
+
+  // Dual: the back camera takes the shot, then the front camera catches your
+  // reaction for the same length. The two play together, picture in picture.
+  function finishMain(media: Media, duration: number) {
+    setClip({ media, duration });
+    if (!dualRef.current) {
       setPhase('done');
+      return;
+    }
+    setPhase('flip');
+    setFacing('front');
+    haptic.tap();
+    setTimeout(() => rollFront(duration), granted ? 900 : 700);
+  }
+
+  async function rollFront(duration: number) {
+    startedAt.current = Date.now();
+    setSecs(0);
+    setPhase('rec2');
+    haptic.heavy();
+    elapsed.value = 0;
+    elapsed.value = withTiming(duration, { duration: duration * 1000, easing: Easing.linear });
+    if (granted && cam.current) {
+      try {
+        const res = await cam.current.recordAsync({ maxDuration: Math.max(MIN, Math.ceil(duration)) });
+        if (res?.uri) setPip({ media: { type: 'video', uri: res.uri }, duration });
+      } catch {
+        setWarn('Front camera missed it. You still have the main shot');
+      }
+      setPhase('done');
+      setFacing('back');
+    } else {
+      setTimeout(() => {
+        setPip({ media: { type: 'scene', scene: SCENES.seoulWindow }, duration });
+        setPhase('done');
+        setFacing('back');
+        haptic.thud();
+      }, duration * 1000);
     }
   }
 
   const again = () => {
     haptic.tap();
     setClip(null);
+    setPip(null);
+    setSwapped(false);
+    setFacing(mode === 'front' ? 'front' : 'back');
     setPhase('idle');
     setSecs(0);
     setPanel(null);
@@ -250,12 +295,19 @@ function CameraScreen() {
   };
   const busyRef = useRef(busy);
   busyRef.current = busy;
-  const flip = () => {
+  const dualRef = useRef(false);
+  dualRef.current = dual;
+  const pickMode = (m: Mode) => {
     if (busyRef.current) return;
     haptic.tap();
-    setFacing((f) => (f === 'back' ? 'front' : 'back'));
+    setMode(m);
+    setFacing(m === 'front' ? 'front' : 'back');
     setLens(1);
     setZoom(0);
+  };
+  const flip = () => {
+    if (busyRef.current) return;
+    pickMode(mode === 'front' ? 'back' : 'front');
   };
 
   // Pinch to zoom, tap to focus, double tap to flip.
@@ -306,24 +358,24 @@ function CameraScreen() {
   // Shutter: square when recording, progress ring fills to 6s.
   const dot = useSharedValue(66);
   useEffect(() => {
-    dot.value = withTiming(rec ? 30 : 66, { duration: 220, easing: Easing.bezier(0.16, 1, 0.3, 1) });
-  }, [rec, dot]);
+    dot.value = withTiming(rec || phase === 'rec2' ? 30 : 66, { duration: 220, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+  }, [rec, phase, dot]);
   const dotStyle = useAnimatedStyle(() => ({ width: dot.value, height: dot.value, borderRadius: 8 + ((dot.value - 30) / 36) * 25 }));
   const ringProps = useAnimatedProps(() => ({ strokeDashoffset: RING * (1 - elapsed.value / MAX) }));
   const tally = useSharedValue(1);
   useEffect(() => {
-    tally.value = rec ? withRepeat(withSequence(withTiming(0.25, { duration: 500 }), withTiming(1, { duration: 500 })), -1) : 1;
-  }, [rec, tally]);
+    tally.value = rec || phase === 'rec2' ? withRepeat(withSequence(withTiming(0.25, { duration: 500 }), withTiming(1, { duration: 500 })), -1) : 1;
+  }, [rec, phase, tally]);
   const tallyStyle = useAnimatedStyle(() => ({ opacity: tally.value }));
   const bar = useAnimatedStyle(() => ({ transform: [{ scaleX: elapsed.value / MAX }] }));
 
   const shown = done ? clip?.duration ?? 0 : secs;
-  const tc = done ? `00:0${Math.floor(shown)}:${pad2(Math.round((shown % 1) * 24))}` : rec ? `00:0${Math.floor(secs)}:${pad2(Math.floor((secs % 1) * 24))}` : quality === '2160p' ? '4K · 30' : quality === '720p' ? '720P · 30' : 'HD · 30';
-  const hint = warn ?? (done ? `${shown.toFixed(1)}S · ${speed === 1 ? 'READY' : `${speed}× SPEED`}` : rec ? 'RECORDING · TAP TO STOP' : phase === 'count' ? 'GET READY · TAP TO CANCEL' : parent ? 'CATCH IT ON YOUR LEFT · TAP OR HOLD' : 'START IT OFF · TAP OR HOLD');
+  const tc = done ? `00:0${Math.floor(shown)}:${pad2(Math.round((shown % 1) * 24))}` : rec || phase === 'rec2' ? `00:0${Math.floor(secs)}:${pad2(Math.floor((secs % 1) * 24))}` : quality === '2160p' ? '4K · 30' : quality === '720p' ? '720P · 30' : 'HD · 30';
+  const hint = warn ?? (done ? `${shown.toFixed(1)}S · ${speed === 1 ? 'READY' : `${speed}× SPEED`}` : phase === 'rec2' ? 'FRONT CAMERA · RECORDING YOU' : phase === 'flip' ? 'SWITCHING TO FRONT' : rec ? (dual ? 'BACK CAMERA · TAP TO STOP, THEN YOU' : 'RECORDING · TAP TO STOP') : phase === 'count' ? 'GET READY · TAP TO CANCEL' : parent ? 'CATCH IT ON YOUR LEFT · TAP OR HOLD' : 'START IT OFF · TAP OR HOLD');
 
   if (!chain) return null;
 
-  const camBottom = insets.bottom + 150;
+  const ctrlH = insets.bottom + 178;
   const standScale = 1 + zoom * 2.2;
   const lookLabel = LOOKS.find((l) => l.key === look)!.label;
   const cycleSpeed = () => setSpeed(speed === 1 ? 2 : speed === 2 ? 0.5 : 1);
@@ -348,9 +400,9 @@ function CameraScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: color.ink }}>
       {/* Viewfinder */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: camBottom, overflow: 'hidden', backgroundColor: '#1C1B21', borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden', backgroundColor: '#1C1B21' }}>
         {done && clip ? (
-          clip.media.type === 'video' ? <Playback uri={clip.media.uri} rate={speed} muted={muted} /> : <MediaView media={clip.media} progress={scenePlay} />
+          <Take take={swapped && pip ? pip : clip} rate={speed} muted={muted} progress={scenePlay} />
         ) : granted ? (
           <CameraView
             ref={cam}
@@ -369,16 +421,38 @@ function CameraScreen() {
             onCameraReady={() => setReady(true)}
           />
         ) : standIn ? (
-          <View style={[StyleSheet.absoluteFill, { transform: [{ scale: lens === 0.5 ? 0.92 : standScale }] }]}>
-            <MediaView media={{ type: 'scene', scene: SCENES.youCounter }} progress={scenePlay} />
+          <View style={[StyleSheet.absoluteFill, { transform: [{ scale: lens === 0.5 ? 0.92 : standScale }, { scaleX: facing === 'front' && mirror ? -1 : 1 }] }]}>
+            <MediaView media={{ type: 'scene', scene: facing === 'front' ? SCENES.seoulWindow : SCENES.youCounter }} progress={scenePlay} />
           </View>
+        ) : null}
+
+        {/* Dual: the other camera, picture in picture */}
+        {dual && (phase === 'rec2' || phase === 'flip') && clip ? (
+          <Appear y={0} scale={0.8} style={{ position: 'absolute', left: 14, top: insets.top + 96, width: 104, height: 140, borderRadius: 22, overflow: 'hidden', borderWidth: 2.5, borderColor: color.paper }}>
+            <MediaView media={clip.media} still={0.7} grain={0} />
+            <Mono size={7} c={color.paper} style={{ position: 'absolute', left: 8, bottom: 6 }}>BACK ✓</Mono>
+          </Appear>
+        ) : null}
+        {dual && phase === 'flip' ? (
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' }]}>
+            <Appear y={10} style={{ alignItems: 'center', gap: 6 }}>
+              <Txt style={{ fontFamily: font.black, fontSize: 30, letterSpacing: -0.8, color: color.paper }}>Now you</Txt>
+              <Mono c={color.paper}>FRONT CAMERA · SAME LENGTH</Mono>
+            </Appear>
+          </View>
+        ) : null}
+        {done && pip ? (
+          <Press accessibilityRole="button" accessibilityLabel="Swap the two cameras" onPress={() => setSwapped(!swapped)} style={{ position: 'absolute', left: 14, top: insets.top + 96, width: 104, height: 140, borderRadius: 22, overflow: 'hidden', borderWidth: 2.5, borderColor: color.paper }}>
+            <Take take={swapped ? clip! : pip} rate={speed} muted progress={scenePlay} />
+            <Mono size={7} c={color.paper} style={{ position: 'absolute', left: 8, bottom: 6 }}>TAP TO SWAP</Mono>
+          </Press>
         ) : null}
 
         {/* Look tint */}
         {tint !== 'transparent' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} /> : null}
 
         {/* Ghost of the previous link's last frame */}
-        {parent && ghost && !done ? (
+        {parent && ghost && !done && phase !== 'rec2' && phase !== 'flip' ? (
           <Appear key={ghost} duration={200} to={ghost === 1 ? 0.3 : 0.55} pointerEvents="none" style={StyleSheet.absoluteFill}>
             <MediaView media={parent.media} still={0.93} grain={0} />
           </Appear>
@@ -458,8 +532,8 @@ function CameraScreen() {
               </Glass>
             </Press>
             <Glass radius={17} style={{ height: 34, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: rec ? color.red : color.smoke }, tallyStyle]} />
-              <Mono c={color.paper} size={11}>{rec ? `REC ${tc}` : tc}</Mono>
+              <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: rec || phase === 'rec2' ? color.red : color.smoke }, tallyStyle]} />
+              <Mono c={color.paper} size={11}>{rec || phase === 'rec2' ? `REC ${tc}` : tc}</Mono>
             </Glass>
             <Glass radius={17} style={{ height: 34, paddingHorizontal: 12, justifyContent: 'center' }}>
               <Mono c={color.paper} size={9}>{`LINK ${pad2(slotNumber)}`}</Mono>
@@ -498,7 +572,7 @@ function CameraScreen() {
 
         {/* Lenses */}
         {!done ? (
-          <View style={{ position: 'absolute', bottom: 16, alignSelf: 'center' }}>
+          <View style={{ position: 'absolute', bottom: ctrlH + 6, alignSelf: 'center' }}>
             <Glass radius={20} style={{ flexDirection: 'row', padding: 4, gap: 2 }}>
               {LENSES.filter((l) => facing === 'back' || l.key === 1).map((l) => {
                 const on = lens === l.key;
@@ -514,14 +588,14 @@ function CameraScreen() {
         ) : null}
 
         {standIn && !done && phase === 'idle' ? (
-          <Glass radius={10} style={{ position: 'absolute', left: 14, bottom: 22, height: 24, paddingHorizontal: 8, justifyContent: 'center' }}>
+          <Glass radius={10} style={{ position: 'absolute', left: 14, bottom: ctrlH + 12, height: 24, paddingHorizontal: 8, justifyContent: 'center' }}>
             <Mono c={color.ash} size={7}>STAND-IN CAMERA</Mono>
           </Glass>
         ) : null}
 
         {/* Panels */}
         {panel === 'looks' ? (
-          <Appear y={14} style={{ position: 'absolute', left: 10, right: 70, bottom: done ? 16 : 66 }}>
+          <Appear y={14} style={{ position: 'absolute', left: 10, right: 70, bottom: done ? ctrlH + 6 : ctrlH + 56 }}>
             <Glass radius={22} style={{ paddingVertical: 10 }}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 10, gap: 8 }}>
                 {LOOKS.map((l) => {
@@ -541,7 +615,7 @@ function CameraScreen() {
           </Appear>
         ) : null}
         {panel === 'more' && !done ? (
-          <Appear y={14} style={{ position: 'absolute', left: 10, right: 70, bottom: 66 }}>
+          <Appear y={14} style={{ position: 'absolute', left: 10, right: 70, bottom: ctrlH + 56 }}>
             <Glass radius={22} style={{ padding: 14, gap: 12 }}>
               <Opt label="Quality" items={[['720p', '720'], ['1080p', 'HD'], ['2160p', '4K']]} value={quality} onChange={(v) => setQuality(v as VideoQuality)} />
               <Opt label="Stabilise" items={[['on', 'On'], ['off', 'Off']]} value={stable ? 'on' : 'off'} onChange={(v) => setStable(v === 'on')} />
@@ -553,8 +627,9 @@ function CameraScreen() {
       </View>
 
       {/* Controls */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: camBottom, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 8 }}>
-        <Mono c={warn ? color.blush : color.ash} size={8} style={{ alignSelf: 'center' }}>{hint}</Mono>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ctrlH, paddingHorizontal: 20, paddingTop: 14, paddingBottom: insets.bottom + 6 }}>
+        <LinearGradient pointerEvents="none" colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.8)']} locations={[0, 0.4, 1]} style={{ position: 'absolute', left: 0, right: 0, top: -40, bottom: 0 }} />
+        <Mono c={warn ? color.blush : color.paper} size={8} style={{ alignSelf: 'center', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 6 }}>{hint}</Mono>
         {done ? (
           <View style={{ marginTop: 10, gap: 10 }}>
             <TextInput
@@ -635,6 +710,18 @@ function CameraScreen() {
             </View>
           </View>
         )}
+        {!done ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, opacity: busy ? 0.35 : 1 }}>
+            {(['back', 'front', 'dual'] as Mode[]).map((m) => {
+              const on = mode === m;
+              return (
+                <Press key={m} accessibilityRole="button" accessibilityLabel={`${m} camera`} accessibilityState={{ selected: on }} disabled={busy} onPress={() => pickMode(m)} style={{ height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center', backgroundColor: on ? 'rgba(255,255,255,0.18)' : 'transparent' }}>
+                  <Txt style={{ fontFamily: font.heavy, fontSize: 12.5, letterSpacing: 0.6, color: on ? '#FFD84D' : color.paper }}>{m === 'back' ? 'BACK' : m === 'front' ? 'FRONT' : 'DUAL'}</Txt>
+                </Press>
+              );
+            })}
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -689,6 +776,10 @@ function FocusRing({ x, y }: { x: number; y: number }) {
 
 function Corner({ style }: { style: object }) {
   return <View style={[{ position: 'absolute', width: 22, height: 22, borderColor: color.red }, style]} />;
+}
+
+function Take({ take, rate, muted, progress }: { take: { media: Media }; rate: number; muted: boolean; progress: SharedValue<number> }) {
+  return take.media.type === 'video' ? <Playback uri={take.media.uri} rate={rate} muted={muted} /> : <MediaView media={take.media} progress={progress} />;
 }
 
 function Playback({ uri, rate, muted }: { uri: string; rate: number; muted: boolean }) {
