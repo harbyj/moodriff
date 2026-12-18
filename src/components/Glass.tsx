@@ -13,7 +13,7 @@ const BEHIND = { zIndex: -1 } as const;
 
 /**
  * Frosted glass surface: blur of whatever is behind, a smoky tint, a hairline
- * edge and a soft top highlight. Every floating control in the app sits on it.
+ * edge. Every floating control in the app sits on it.
  */
 export function Glass({
   children,
@@ -36,7 +36,6 @@ export function Glass({
     <View style={[{ isolation: 'isolate', borderRadius: radius, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: tone === 'light' ? g.edgeLight : g.edge }, style]}>
       {intensity > 0 ? <BlurView intensity={intensity} tint={g.tint} style={[StyleSheet.absoluteFill, BEHIND]} pointerEvents="none" /> : null}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, BEHIND, { backgroundColor: wash }]} />
-      <View pointerEvents="none" style={[BEHIND, { position: 'absolute', left: radius / 2, right: radius / 2, top: 0, height: 1, backgroundColor: g.highlight }]} />
       {children}
     </View>
   );

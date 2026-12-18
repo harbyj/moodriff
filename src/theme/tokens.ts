@@ -51,7 +51,6 @@ function build(base: typeof darkBase, dark: boolean) {
       chip: dark ? 'rgba(40,39,46,0.55)' : 'rgba(255,255,255,0.8)',
       edge: dark ? 'rgba(255,255,255,0.13)' : 'rgba(21,20,25,0.08)',
       edgeLight: dark ? 'rgba(255,255,255,0.22)' : 'rgba(21,20,25,0.1)',
-      highlight: dark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.9)',
       tint: (dark ? 'dark' : 'light') as 'dark' | 'light',
     },
   };

@@ -83,8 +83,7 @@ function Bar({ state, navigateToTab }: BottomTabBarProps) {
         hapticOn="thud"
         onPress={() => router.push('/start')}
         style={{ width: NAV_H, height: NAV_H, borderRadius: NAV_H / 2, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center', shadowColor: color.red, shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }}>
-        <View pointerEvents="none" style={{ position: 'absolute', left: 14, right: 14, top: 1, height: 1, backgroundColor: color.w(0.4) }} />
-        <IconPlus c={color.paper} size={26} w={2.6} />
+        <IconPlus c={color.onRed} size={26} w={2.8} />
       </Press>
     </View>
   );
