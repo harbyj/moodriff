@@ -1,39 +1,67 @@
-import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
+import { CameraView, useCameraPermissions, useMicrophonePermissions, type VideoQuality } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import * as ImagePicker from 'expo-image-picker';
-import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated as RNAnimated, Easing as RNEasing, PanResponder, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
 
 import { Appear } from '@/components/Appear';
 import { Seam } from '@/components/Brand';
-import { Button, RoundButton } from '@/components/Buttons';
+import { Button } from '@/components/Buttons';
+import { Glass } from '@/components/Glass';
 import { Grain } from '@/components/Grain';
-import { IconFlip, IconGhost, IconUpload } from '@/components/Icons';
-import { extras } from '@/lib/extras';
-import { toast } from '@/lib/ui';
+import { IconClose, IconFastForward, IconFlash, IconFlip, IconGhost, IconGrid, IconMute, IconSliders, IconSound, IconSpark, IconTimer, IconUpload } from '@/components/Icons';
 import { MediaView } from '@/components/Media';
+import { Pop } from '@/components/Motion';
 import { haptic, Press } from '@/components/Press';
 import { Mono, Txt } from '@/components/Txt';
 import { PEOPLE, SCENES } from '@/data/mock';
 import { linkById, pad2, pathOf, useChain, useRepo } from '@/data/store';
 import type { Media } from '@/data/types';
-import { color, font } from '@/theme/tokens';
-import { Dark, useColors } from '@/theme/colors';
+import { extras } from '@/lib/extras';
+import { reduced } from '@/lib/motion';
+import { toast } from '@/lib/ui';
+import { darkColors as color, font } from '@/theme/tokens';
+import { Dark } from '@/theme/colors';
 
 const MIN = 2;
 const MAX = 6;
+const SHUTTER = 84;
+const RING = 2 * Math.PI * 38;
 
-type Phase = 'idle' | 'rec' | 'done';
+type Phase = 'idle' | 'count' | 'rec' | 'done';
+
+/** Colour looks. Previewed live as a tint; baked into the file once there's a render backend. */
+const LOOKS = [
+  { key: 'natural', label: 'Natural', tint: 'transparent' },
+  { key: 'golden', label: 'Golden', tint: 'rgba(255,170,60,0.16)' },
+  { key: 'cool', label: 'Cool', tint: 'rgba(70,140,255,0.14)' },
+  { key: 'rose', label: 'Rose', tint: 'rgba(255,36,92,0.12)' },
+  { key: 'fade', label: 'Fade', tint: 'rgba(240,235,225,0.16)' },
+  { key: 'night', label: 'Night', tint: 'rgba(20,30,90,0.28)' },
+] as const;
+type LookKey = (typeof LOOKS)[number]['key'];
+
+const LENSES = [
+  { key: 0.5, label: '.5' },
+  { key: 1, label: '1×' },
+  { key: 2, label: '2' },
+  { key: 3, label: '3' },
+];
+// expo-camera zoom is 0..1 of the device range; these feel right on recent iPhones.
+const zoomFor = (x: number) => (x <= 1 ? 0 : x === 2 ? 0.06 : 0.12);
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /**
- * Your turn. The last frame of the previous link sits over the live camera as
- * a ghost, so you can line up the catch. 2 to 6 seconds.
+ * Your turn. A full-screen viewfinder with the last frame of the previous link
+ * as a ghost, a pro tool rail (flash, timer, speed, grid, ghost strength,
+ * looks, quality), lenses, pinch to zoom, tap to focus, tap or hold to record.
  */
 function CameraScreen() {
-  const color = useColors();
   const { chainId, parentId, draft } = useLocalSearchParams<{ chainId: string; parentId: string; draft?: string }>();
   const fromDraft = draft ? extras.get().drafts.find((d) => d.id === draft) : undefined;
   const [caption, setCaption] = useState(fromDraft?.caption ?? '');
@@ -49,7 +77,25 @@ function CameraScreen() {
   const [standIn, setStandIn] = useState(Platform.OS === 'web');
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
-  const [ghost, setGhost] = useState(true);
+  const [ghost, setGhost] = useState<0 | 1 | 2>(parent ? 1 : 0);
+  const [flash, setFlash] = useState(false);
+  const [timer, setTimer] = useState<0 | 3 | 10>(0);
+  const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
+  const [grid, setGrid] = useState(true);
+  const [look, setLook] = useState<LookKey>('natural');
+  const [panel, setPanel] = useState<null | 'looks' | 'more'>(null);
+  const [quality, setQuality] = useState<VideoQuality>('1080p');
+  const [stable, setStable] = useState(true);
+  const [mic, setMic] = useState(true);
+  const [mirror, setMirror] = useState(true);
+  const [lens, setLens] = useState(1);
+  const [zoom, setZoom] = useState(0);
+  const [lenses, setLenses] = useState<string[]>([]);
+  const [focusKey, setFocusKey] = useState(0);
+  const [focusAt, setFocusAt] = useState<{ x: number; y: number } | null>(null);
+  const [af, setAf] = useState<'on' | 'off'>('on');
+  const [count, setCount] = useState(0);
+  const [muted, setMuted] = useState(false);
   const [phase, setPhase] = useState<Phase>(fromDraft ? 'done' : 'idle');
   const [secs, setSecs] = useState(0);
   const [clip, setClip] = useState<{ media: Media; duration: number } | null>(
@@ -58,11 +104,17 @@ function CameraScreen() {
   const [warn, setWarn] = useState<string | null>(null);
   const cam = useRef<CameraView>(null);
   const startedAt = useRef(0);
+  const held = useRef(false);
   const elapsed = useSharedValue(0);
   const scenePlay = useSharedValue(0);
 
   const granted = camPerm?.granted && !standIn;
   const asked = camPerm && !camPerm.granted && camPerm.canAskAgain === false;
+  const rec = phase === 'rec';
+  const done = phase === 'done';
+  const busy = rec || phase === 'count';
+  const tint = LOOKS.find((l) => l.key === look)!.tint;
+  const ultraWide = lenses.find((l) => /ultra ?wide/i.test(l));
 
   // Live timecode while recording.
   useEffect(() => {
@@ -76,22 +128,36 @@ function CameraScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
+  // Self-timer countdown, then roll.
+  useEffect(() => {
+    if (phase !== 'count') return;
+    if (count <= 0) {
+      roll();
+      return;
+    }
+    haptic.tap();
+    const t = setTimeout(() => setCount((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, count]);
+
   // Loop the stand-in take after it is recorded.
   useEffect(() => {
     if (phase === 'done' && clip?.media.type === 'scene') {
       scenePlay.value = 0;
-      scenePlay.value = withRepeat(withTiming(1, { duration: clip.duration * 1000, easing: Easing.linear }), -1, false);
+      scenePlay.value = withRepeat(withTiming(1, { duration: (clip.duration * 1000) / speed, easing: Easing.linear }), -1, false);
     } else if (phase === 'rec' && standIn) {
       scenePlay.value = 0;
       scenePlay.value = withTiming(1, { duration: MAX * 1000, easing: Easing.linear });
-    } else if (phase === 'idle') {
+    } else if (phase === 'idle' || phase === 'count') {
       cancelAnimation(scenePlay);
       scenePlay.value = 0.05;
     }
-  }, [phase, clip, standIn, scenePlay]);
+  }, [phase, clip, standIn, scenePlay, speed]);
 
-  const start = async () => {
+  const roll = async () => {
     setWarn(null);
+    setPanel(null);
     haptic.heavy();
     startedAt.current = Date.now();
     setSecs(0);
@@ -107,10 +173,18 @@ function CameraScreen() {
           setPhase('done');
         }
       } catch {
-        setWarn('Recording failed. Try again, or use a stand-in.');
+        setWarn('Recording failed. Try again');
         setPhase('idle');
       }
     }
+  };
+
+  const start = () => {
+    setPanel(null);
+    if (timer) {
+      setCount(timer);
+      setPhase('count');
+    } else roll();
   };
 
   function stop() {
@@ -125,7 +199,6 @@ function CameraScreen() {
     elapsed.value = Math.min(MAX, s);
     if (granted && cam.current) {
       cam.current.stopRecording();
-      // recordAsync resolves and moves us to "done".
     } else {
       setClip({ media: { type: 'scene', scene: SCENES.youCounter }, duration: Math.round(Math.min(MAX, s) * 10) / 10 });
       setPhase('done');
@@ -137,6 +210,7 @@ function CameraScreen() {
     setClip(null);
     setPhase('idle');
     setSecs(0);
+    setPanel(null);
     elapsed.value = withTiming(0, { duration: 200 });
   };
 
@@ -170,86 +244,193 @@ function CameraScreen() {
     router.replace({ pathname: '/pass', params: { chainId: chain.id, linkId: l.id } });
   };
 
-  const rec = phase === 'rec';
-  const done = phase === 'done';
-  const shown = done ? clip?.duration ?? 0 : secs;
+  const pickLens = (x: number) => {
+    setLens(x);
+    setZoom(zoomFor(x));
+  };
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  const flip = () => {
+    if (busyRef.current) return;
+    haptic.tap();
+    setFacing((f) => (f === 'back' ? 'front' : 'back'));
+    setLens(1);
+    setZoom(0);
+  };
 
-  const dot = useSharedValue(62);
+  // Pinch to zoom, tap to focus, double tap to flip.
+  const pinch = useRef({ d0: 0, z0: 0, lastTap: 0, moved: false });
+  const zoomRef = useRef(zoom);
+  zoomRef.current = zoom;
+  const responder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onPanResponderGrant: () => {
+          pinch.current.d0 = 0;
+          pinch.current.moved = false;
+        },
+        onPanResponderMove: (e, g) => {
+          const t = e.nativeEvent.touches;
+          if (t.length === 2) {
+            const d = Math.hypot(t[0].pageX - t[1].pageX, t[0].pageY - t[1].pageY);
+            if (!pinch.current.d0) {
+              pinch.current.d0 = d;
+              pinch.current.z0 = zoomRef.current;
+            }
+            pinch.current.moved = true;
+            setZoom(Math.max(0, Math.min(1, pinch.current.z0 + (d - pinch.current.d0) / 900)));
+          } else if (Math.abs(g.dx) + Math.abs(g.dy) > 10) pinch.current.moved = true;
+        },
+        onPanResponderRelease: (e) => {
+          if (pinch.current.moved) return;
+          const now = Date.now();
+          if (now - pinch.current.lastTap < 280) {
+            pinch.current.lastTap = 0;
+            flip();
+            return;
+          }
+          pinch.current.lastTap = now;
+          const { locationX: x, locationY: y } = e.nativeEvent;
+          setFocusAt({ x, y });
+          setFocusKey((k) => k + 1);
+          // Nudge autofocus so the camera refocuses.
+          setAf('off');
+          setTimeout(() => setAf('on'), 60);
+        },
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  // Shutter: square when recording, progress ring fills to 6s.
+  const dot = useSharedValue(66);
   useEffect(() => {
-    dot.value = withTiming(rec ? 28 : 62, { duration: 220, easing: Easing.bezier(0.16, 1, 0.3, 1) });
+    dot.value = withTiming(rec ? 30 : 66, { duration: 220, easing: Easing.bezier(0.16, 1, 0.3, 1) });
   }, [rec, dot]);
-  const dotStyle = useAnimatedStyle(() => ({ width: dot.value, height: dot.value, borderRadius: 6 + ((dot.value - 28) / 34) * 25 }));
-  const bar = useAnimatedStyle(() => ({ width: `${(elapsed.value / MAX) * 100}%` }));
+  const dotStyle = useAnimatedStyle(() => ({ width: dot.value, height: dot.value, borderRadius: 8 + ((dot.value - 30) / 36) * 25 }));
+  const ringProps = useAnimatedProps(() => ({ strokeDashoffset: RING * (1 - elapsed.value / MAX) }));
   const tally = useSharedValue(1);
   useEffect(() => {
     tally.value = rec ? withRepeat(withSequence(withTiming(0.25, { duration: 500 }), withTiming(1, { duration: 500 })), -1) : 1;
   }, [rec, tally]);
   const tallyStyle = useAnimatedStyle(() => ({ opacity: tally.value }));
+  const bar = useAnimatedStyle(() => ({ transform: [{ scaleX: elapsed.value / MAX }] }));
 
-  const heading = done ? 'Nice catch' : rec ? 'Keep it moving' : parent ? 'Catch it on your left' : 'Start it off';
-  const status = done ? `${shown.toFixed(1)}S · READY` : rec ? 'RECORDING' : `${MIN}–${MAX} SECONDS`;
-  const tc = done ? `00:0${Math.floor(shown)}:${pad2(Math.round((shown % 1) * 24))}` : rec ? `REC 00:0${Math.floor(secs)}:${pad2(Math.floor((secs % 1) * 24))}` : 'STANDBY';
+  const shown = done ? clip?.duration ?? 0 : secs;
+  const tc = done ? `00:0${Math.floor(shown)}:${pad2(Math.round((shown % 1) * 24))}` : rec ? `00:0${Math.floor(secs)}:${pad2(Math.floor((secs % 1) * 24))}` : quality === '2160p' ? '4K · 30' : quality === '720p' ? '720P · 30' : 'HD · 30';
+  const hint = warn ?? (done ? `${shown.toFixed(1)}S · ${speed === 1 ? 'READY' : `${speed}× SPEED`}` : rec ? 'RECORDING · TAP TO STOP' : phase === 'count' ? 'GET READY · TAP TO CANCEL' : parent ? 'CATCH IT ON YOUR LEFT · TAP OR HOLD' : 'START IT OFF · TAP OR HOLD');
 
   if (!chain) return null;
 
-  const camH = '72%';
+  const camBottom = insets.bottom + 150;
+  const standScale = 1 + zoom * 2.2;
+  const lookLabel = LOOKS.find((l) => l.key === look)!.label;
+  const cycleSpeed = () => setSpeed(speed === 1 ? 2 : speed === 2 ? 0.5 : 1);
+
+  const rail: { key: string; label: string; icon: ReactNode; on?: boolean; value?: string; press: () => void; show?: boolean }[] = done
+    ? [
+        { key: 'look', label: 'Look', icon: <IconSpark size={21} c={color.paper} active={look !== 'natural'} />, on: panel === 'looks', value: look === 'natural' ? undefined : lookLabel, press: () => setPanel(panel === 'looks' ? null : 'looks') },
+        { key: 'speed', label: 'Speed', icon: <IconFastForward size={20} c={color.paper} />, on: speed !== 1, value: `${speed}×`, press: cycleSpeed },
+        { key: 'sound', label: muted ? 'Muted' : 'Sound', icon: muted ? <IconMute size={21} c={color.paper} /> : <IconSound size={21} c={color.paper} />, on: muted, press: () => setMuted(!muted) },
+      ]
+    : [
+        { key: 'flip', label: 'Flip', icon: <IconFlip size={21} c={color.paper} />, press: flip, show: !busy },
+        { key: 'flash', label: facing === 'front' ? 'Ring light' : 'Flash', icon: <IconFlash size={21} c={flash ? '#FFD84D' : color.paper} active={flash} />, on: flash, press: () => setFlash(!flash) },
+        { key: 'timer', label: 'Timer', icon: <IconTimer size={21} c={color.paper} />, on: !!timer, value: timer ? `${timer}s` : undefined, press: () => setTimer(timer === 0 ? 3 : timer === 3 ? 10 : 0), show: !busy },
+        { key: 'speed', label: 'Speed', icon: <IconFastForward size={20} c={color.paper} />, on: speed !== 1, value: `${speed}×`, press: cycleSpeed, show: !busy },
+        { key: 'grid', label: 'Grid', icon: <IconGrid size={20} c={color.paper} />, on: grid, press: () => setGrid(!grid) },
+        { key: 'ghost', label: 'Ghost', icon: <IconGhost size={21} c={color.paper} />, on: ghost > 0, value: ghost === 0 ? 'Off' : ghost === 1 ? 'Soft' : 'Strong', press: () => setGhost(((ghost + 1) % 3) as 0 | 1 | 2), show: !!parent },
+        { key: 'look', label: 'Look', icon: <IconSpark size={21} c={color.paper} active={look !== 'natural'} />, on: panel === 'looks' || look !== 'natural', press: () => setPanel(panel === 'looks' ? null : 'looks'), show: !busy },
+        { key: 'more', label: 'More settings', icon: <IconSliders size={21} c={color.paper} />, on: panel === 'more', press: () => setPanel(panel === 'more' ? null : 'more'), show: !busy },
+      ];
+
   return (
     <View style={{ flex: 1, backgroundColor: color.ink }}>
-      <View style={{ height: camH, overflow: 'hidden', backgroundColor: '#24222A', borderBottomLeftRadius: 18, borderBottomRightRadius: 18 }}>
-        {/* Viewfinder */}
+      {/* Viewfinder */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: camBottom, overflow: 'hidden', backgroundColor: '#1C1B21', borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }}>
         {done && clip ? (
-          clip.media.type === 'video' ? <Playback uri={clip.media.uri} /> : <MediaView media={clip.media} progress={scenePlay} />
+          clip.media.type === 'video' ? <Playback uri={clip.media.uri} rate={speed} muted={muted} /> : <MediaView media={clip.media} progress={scenePlay} />
         ) : granted ? (
-          <CameraView ref={cam} style={StyleSheet.absoluteFill} facing={facing} mode="video" mute={!micPerm?.granted} onCameraReady={() => setReady(true)} />
+          <CameraView
+            ref={cam}
+            style={StyleSheet.absoluteFill}
+            facing={facing}
+            mode="video"
+            mute={!micPerm?.granted || !mic}
+            zoom={zoom}
+            enableTorch={flash && facing === 'back'}
+            videoQuality={quality}
+            videoStabilizationMode={stable ? 'auto' : 'off'}
+            mirror={facing === 'front' && mirror}
+            autofocus={af}
+            selectedLens={lens === 0.5 && ultraWide ? ultraWide : undefined}
+            onAvailableLensesChanged={(e) => setLenses(e.lenses.map((l) => l.deviceType))}
+            onCameraReady={() => setReady(true)}
+          />
         ) : standIn ? (
-          <MediaView media={{ type: 'scene', scene: SCENES.youCounter }} progress={scenePlay} />
+          <View style={[StyleSheet.absoluteFill, { transform: [{ scale: lens === 0.5 ? 0.92 : standScale }] }]}>
+            <MediaView media={{ type: 'scene', scene: SCENES.youCounter }} progress={scenePlay} />
+          </View>
         ) : null}
+
+        {/* Look tint */}
+        {tint !== 'transparent' ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} /> : null}
 
         {/* Ghost of the previous link's last frame */}
         {parent && ghost && !done ? (
-          <Appear duration={200} to={0.38} pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Appear key={ghost} duration={200} to={ghost === 1 ? 0.3 : 0.55} pointerEvents="none" style={StyleSheet.absoluteFill}>
             <MediaView media={parent.media} still={0.93} grain={0} />
           </Appear>
         ) : null}
-        {!done ? <Grain opacity={0.1} /> : null}
+        {!done ? <Grain opacity={0.08} /> : null}
+
+        {/* Gestures */}
+        {!done && (granted || standIn) ? <View {...responder.panHandlers} style={StyleSheet.absoluteFill} /> : null}
 
         {/* Thirds */}
-        {!done ? (
+        {grid && !done ? (
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             {[33.3, 66.6].map((p) => (
-              <View key={`v${p}`} style={{ position: 'absolute', top: 0, bottom: 0, left: `${p}%`, width: StyleSheet.hairlineWidth, backgroundColor: color.t(0.18) }} />
+              <View key={`v${p}`} style={{ position: 'absolute', top: 0, bottom: 0, left: `${p}%`, width: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' }} />
             ))}
             {[33.3, 66.6].map((p) => (
-              <View key={`h${p}`} style={{ position: 'absolute', left: 0, right: 0, top: `${p}%`, height: StyleSheet.hairlineWidth, backgroundColor: color.t(0.18) }} />
+              <View key={`h${p}`} style={{ position: 'absolute', left: 0, right: 0, top: `${p}%`, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.28)' }} />
             ))}
           </View>
         ) : null}
 
-        {/* Catch zone, left. Pass zone, right. */}
-        {parent && !done ? (
-          <>
-            <View pointerEvents="none" style={{ position: 'absolute', left: 14, top: '34%', width: 120, height: 190 }}>
-              <Corner style={{ left: 0, top: 0, borderLeftWidth: 3, borderTopWidth: 3, borderTopLeftRadius: 8 }} />
-              <Corner style={{ right: 0, top: 0, borderRightWidth: 3, borderTopWidth: 3, borderTopRightRadius: 8 }} />
-              <Corner style={{ left: 0, bottom: 0, borderLeftWidth: 3, borderBottomWidth: 3, borderBottomLeftRadius: 8 }} />
-              <Corner style={{ right: 0, bottom: 0, borderRightWidth: 3, borderBottomWidth: 3, borderBottomRightRadius: 8 }} />
-              <View style={[styles.tag, { position: 'absolute', left: 4, bottom: -32 }]}>
-                <Mono c={color.blush}>CATCH IN</Mono>
-              </View>
-            </View>
-            <View pointerEvents="none" style={[styles.tag, { position: 'absolute', right: 14, top: '50%' }]}>
-              <Mono c={color.ash}>PASS OUT →</Mono>
-            </View>
-          </>
+        {/* Catch zone, left */}
+        {parent && !done && !busy ? (
+          <View pointerEvents="none" style={{ position: 'absolute', left: 16, top: '36%', width: 116, height: 180 }}>
+            <Corner style={{ left: 0, top: 0, borderLeftWidth: 3, borderTopWidth: 3, borderTopLeftRadius: 10 }} />
+            <Corner style={{ right: 0, top: 0, borderRightWidth: 3, borderTopWidth: 3, borderTopRightRadius: 10 }} />
+            <Corner style={{ left: 0, bottom: 0, borderLeftWidth: 3, borderBottomWidth: 3, borderBottomLeftRadius: 10 }} />
+            <Corner style={{ right: 0, bottom: 0, borderRightWidth: 3, borderBottomWidth: 3, borderBottomRightRadius: 10 }} />
+            <Mono c={color.blush} size={8} style={{ position: 'absolute', left: 2, bottom: -20 }}>CATCH IN</Mono>
+          </View>
+        ) : null}
+
+        {/* Focus ring */}
+        {focusAt && !done ? <FocusRing key={focusKey} x={focusAt.x} y={focusAt.y} /> : null}
+
+        {/* Front ring light */}
+        {flash && facing === 'front' && !done ? <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderWidth: 26, borderColor: 'rgba(255,250,240,0.92)', borderRadius: 30 }]} /> : null}
+
+        {/* Countdown */}
+        {phase === 'count' ? (
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.25)' }]}>
+            <Pop value={count} to={1.3}>
+              <Txt style={{ fontFamily: font.black, fontSize: 140, lineHeight: 150, color: color.paper, textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 20 }}>{count || ''}</Txt>
+            </Pop>
+          </View>
         ) : null}
 
         {/* Permission ask */}
         {!granted && !standIn && camPerm ? (
-          <Appear style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12 }]}>
+          <Appear style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 28, gap: 12, backgroundColor: color.ink }]}>
             <Txt style={{ fontFamily: font.heavy, fontSize: 26, letterSpacing: -0.8, textAlign: 'center' }}>Your camera catches the cup</Txt>
-            <Txt v="body" style={{ textAlign: 'center' }}>
-              MoodRiff records 2 to 6 seconds at a time, only while you hold record. Nothing is shared until you pass it on.
-            </Txt>
+            <Txt v="body" style={{ textAlign: 'center' }}>MoodRiff records 2 to 6 seconds at a time, only while you record. Nothing is shared until you pass it on.</Txt>
             <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 10 }}>
               {!asked ? (
                 <Button
@@ -268,125 +449,259 @@ function CameraScreen() {
           </Appear>
         ) : null}
 
-        {/* Top bar */}
-        <View style={{ position: 'absolute', top: insets.top + 6, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <RoundButton kind="close" label="Close camera" onPress={() => router.back()} />
-          <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 15, backgroundColor: 'rgba(21,20,25,0.7)', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: rec ? color.red : color.smoke }, tallyStyle]} />
-            <Mono c={color.onRed} size={11}>{tc}</Mono>
-          </View>
-          {parent && !done ? (
-            <Press
-              accessibilityRole="switch"
-              accessibilityState={{ checked: ghost }}
-              accessibilityLabel="Ghost of the last frame"
-              onPress={() => setGhost(!ghost)}
-              style={{ height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.5, borderColor: ghost ? color.red : color.w(0.16), backgroundColor: 'rgba(28,27,33,0.55)', flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <IconGhost c={ghost ? color.onRed : color.ash} />
-              <Txt style={{ fontFamily: font.bold, fontSize: 12, color: ghost ? color.onRed : color.ash }}>{`Ghost ${ghost ? 'on' : 'off'}`}</Txt>
+        {/* Top: close, timecode, progress */}
+        <View style={{ position: 'absolute', top: insets.top + 6, left: 12, right: 12, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Press accessibilityRole="button" accessibilityLabel="Close camera" onPress={() => router.back()} hitSlop={6}>
+              <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <IconClose c={color.paper} />
+              </Glass>
             </Press>
-          ) : (
-            <View style={{ width: 44 }} />
-          )}
-        </View>
-        {standIn && !done ? (
-          <View style={[styles.tag, { position: 'absolute', alignSelf: 'center', top: insets.top + 58 }]}>
-            <Mono c={color.ash} size={9}>STAND-IN CAMERA · PROTOTYPE</Mono>
+            <Glass radius={17} style={{ height: 34, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Animated.View style={[{ width: 8, height: 8, borderRadius: 4, backgroundColor: rec ? color.red : color.smoke }, tallyStyle]} />
+              <Mono c={color.paper} size={11}>{rec ? `REC ${tc}` : tc}</Mono>
+            </Glass>
+            <Glass radius={17} style={{ height: 34, paddingHorizontal: 12, justifyContent: 'center' }}>
+              <Mono c={color.paper} size={9}>{`LINK ${pad2(slotNumber)}`}</Mono>
+            </Glass>
           </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {parent ? (
+              <>
+                <Glass radius={8} style={{ height: 22, paddingHorizontal: 8, justifyContent: 'center' }}>
+                  <Txt numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 10, color: color.paper }}>{parentPerson?.name}</Txt>
+                </Glass>
+                <Seam h={12} />
+              </>
+            ) : null}
+            <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+              <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, backgroundColor: color.red, transformOrigin: 'left' }, bar]} />
+              <View style={{ position: 'absolute', left: `${(MIN / MAX) * 100}%`, top: 0, bottom: 0, width: 2, backgroundColor: color.paper }} />
+            </View>
+            <Mono size={8} c={color.paper}>6S</Mono>
+          </View>
+        </View>
+
+        {/* Right tool rail */}
+        <View style={{ position: 'absolute', right: 10, top: insets.top + 96 }}>
+          <Glass radius={26} style={{ paddingVertical: 6, width: 52, alignItems: 'center', gap: 2 }}>
+            {rail
+              .filter((r) => r.show !== false)
+              .map((r) => (
+                <Press key={r.key} accessibilityRole="button" accessibilityLabel={r.label} accessibilityState={{ selected: !!r.on }} onPress={r.press} style={{ width: 44, minHeight: 48, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 1, backgroundColor: r.on ? 'rgba(255,255,255,0.16)' : 'transparent' }}>
+                  {r.icon}
+                  {r.value ? <Mono size={7} c={color.paper}>{r.value.toUpperCase()}</Mono> : null}
+                </Press>
+              ))}
+          </Glass>
+        </View>
+
+        {/* Lenses */}
+        {!done ? (
+          <View style={{ position: 'absolute', bottom: 16, alignSelf: 'center' }}>
+            <Glass radius={20} style={{ flexDirection: 'row', padding: 4, gap: 2 }}>
+              {LENSES.filter((l) => facing === 'back' || l.key === 1).map((l) => {
+                const on = lens === l.key;
+                const live = on && zoom > zoomFor(l.key) + 0.01 ? `${(l.key + zoom * 8).toFixed(1)}×` : on ? `${l.key === 0.5 ? '.5' : l.key}×` : l.label;
+                return (
+                  <Press key={l.key} accessibilityRole="button" accessibilityLabel={`${l.key} times zoom`} onPress={() => pickLens(l.key)} style={{ minWidth: 34, height: 34, borderRadius: 17, paddingHorizontal: on ? 8 : 0, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(255,255,255,0.2)' : 'transparent' }}>
+                    <Txt style={{ fontFamily: font.heavy, fontSize: on ? 13 : 11.5, color: on ? '#FFD84D' : color.paper }}>{live}</Txt>
+                  </Press>
+                );
+              })}
+            </Glass>
+          </View>
+        ) : null}
+
+        {standIn && !done && phase === 'idle' ? (
+          <Glass radius={10} style={{ position: 'absolute', left: 14, bottom: 22, height: 24, paddingHorizontal: 8, justifyContent: 'center' }}>
+            <Mono c={color.ash} size={7}>STAND-IN CAMERA</Mono>
+          </Glass>
+        ) : null}
+
+        {/* Panels */}
+        {panel === 'looks' ? (
+          <Appear y={14} style={{ position: 'absolute', left: 10, right: 70, bottom: done ? 16 : 66 }}>
+            <Glass radius={22} style={{ paddingVertical: 10 }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 10, gap: 8 }}>
+                {LOOKS.map((l) => {
+                  const on = look === l.key;
+                  return (
+                    <Press key={l.key} accessibilityRole="button" accessibilityLabel={`${l.label} look`} accessibilityState={{ selected: on }} onPress={() => setLook(l.key)} style={{ alignItems: 'center', gap: 5 }}>
+                      <View style={{ width: 54, height: 54, borderRadius: 16, overflow: 'hidden', borderWidth: 2, borderColor: on ? color.paper : 'transparent' }}>
+                        <MediaView media={parent?.media ?? { type: 'scene', scene: SCENES.youCounter }} still={0.5} grain={0} />
+                        <View style={[StyleSheet.absoluteFill, { backgroundColor: l.tint }]} />
+                      </View>
+                      <Mono size={7} c={on ? color.paper : color.ash}>{l.label.toUpperCase()}</Mono>
+                    </Press>
+                  );
+                })}
+              </ScrollView>
+            </Glass>
+          </Appear>
+        ) : null}
+        {panel === 'more' && !done ? (
+          <Appear y={14} style={{ position: 'absolute', left: 10, right: 70, bottom: 66 }}>
+            <Glass radius={22} style={{ padding: 14, gap: 12 }}>
+              <Opt label="Quality" items={[['720p', '720'], ['1080p', 'HD'], ['2160p', '4K']]} value={quality} onChange={(v) => setQuality(v as VideoQuality)} />
+              <Opt label="Stabilise" items={[['on', 'On'], ['off', 'Off']]} value={stable ? 'on' : 'off'} onChange={(v) => setStable(v === 'on')} />
+              <Opt label="Sound" items={[['on', 'Mic on'], ['off', 'Mic off']]} value={mic ? 'on' : 'off'} onChange={(v) => setMic(v === 'on')} />
+              <Opt label="Selfie" items={[['on', 'Mirror'], ['off', 'True']]} value={mirror ? 'on' : 'off'} onChange={(v) => setMirror(v === 'on')} />
+            </Glass>
+          </Appear>
         ) : null}
       </View>
 
       {/* Controls */}
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: insets.bottom + 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <Txt style={{ fontFamily: font.heavy, fontSize: 24, letterSpacing: -0.5 }}>{heading}</Txt>
-          <Mono c={warn ? color.blush : color.ash}>{warn ?? status}</Mono>
-        </View>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: camBottom, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 8 }}>
+        <Mono c={warn ? color.blush : color.ash} size={8} style={{ alignSelf: 'center' }}>{hint}</Mono>
         {done ? (
-          <TextInput
-            value={caption}
-            onChangeText={setCaption}
-            maxLength={80}
-            placeholder="Add a caption (optional)"
-            placeholderTextColor={color.dim}
-            style={{ marginTop: 10, height: 40, borderRadius: 20, paddingHorizontal: 14, backgroundColor: color.w(0.08), color: color.paper, fontFamily: font.semibold, fontSize: 14 }}
-          />
-        ) : null}
-        <View style={{ marginTop: 12, height: 24, flexDirection: 'row', alignItems: 'center' }}>
-          {parent ? (
-            <>
-              <View style={{ width: 64, height: 24, borderRadius: 5, backgroundColor: parent.author === 'you' ? color.red : parent.tone, paddingHorizontal: 6, justifyContent: 'center' }}>
-                <Txt numberOfLines={1} style={{ fontFamily: font.bold, fontSize: 10 }}>{parentPerson?.name}</Txt>
-              </View>
-              <Seam />
-            </>
-          ) : null}
-          <View style={{ flex: 1, height: 24, borderRadius: 12, backgroundColor: color.w(0.1), overflow: 'hidden' }}>
-            <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: color.red }, bar]} />
-            <View style={{ position: 'absolute', left: `${(MIN / MAX) * 100}%`, top: 0, bottom: 0, width: 1, backgroundColor: color.smoke, opacity: 0.7 }} />
-            <Txt style={[styles.tick, { left: `${(MIN / MAX) * 100}%`, paddingLeft: 4 }]}>2S</Txt>
-            <Txt style={[styles.tick, { right: 4 }]}>6S</Txt>
-            <Txt style={[styles.tick, { left: 6, color: color.ink }]}>{`LINK ${pad2(slotNumber)}`}</Txt>
-          </View>
-        </View>
-        <View style={{ flex: 1, minHeight: 96, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ width: 96 }}>
-            {done ? (
-              <Press accessibilityRole="button" onPress={saveDraft} style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: color.w(0.1), justifyContent: 'center', alignSelf: 'flex-start' }}>
-                <Txt style={{ fontFamily: font.bold, fontSize: 13, color: color.paper }}>Save draft</Txt>
+          <View style={{ marginTop: 10, gap: 10 }}>
+            <TextInput
+              value={caption}
+              onChangeText={setCaption}
+              maxLength={80}
+              placeholder="Add a caption (optional)"
+              placeholderTextColor={color.dim}
+              style={{ height: 44, borderRadius: 22, paddingHorizontal: 16, backgroundColor: color.w(0.08), borderWidth: 1, borderColor: color.w(0.1), color: color.paper, fontFamily: font.semibold, fontSize: 14, outlineStyle: 'none' } as object}
+            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Press accessibilityRole="button" onPress={again} style={{ flex: 1, height: 50, borderRadius: 25, backgroundColor: color.w(0.1), alignItems: 'center', justifyContent: 'center' }}>
+                <Txt style={{ fontFamily: font.bold, fontSize: 14 }}>Retake</Txt>
               </Press>
-            ) : !rec ? (
-              <Press accessibilityRole="button" accessibilityLabel="Upload from your library" onPress={fromLibrary} style={{ width: 52, height: 52, borderRadius: 16, overflow: 'hidden', borderWidth: 1, borderColor: color.w(0.16), alignItems: 'center', justifyContent: 'center', backgroundColor: color.w(0.08) }}>
-                <IconUpload c={color.paper} />
-                <Mono size={7} c={color.ash} style={{ marginTop: 2 }}>UPLOAD</Mono>
+              <Press accessibilityRole="button" onPress={saveDraft} style={{ flex: 1, height: 50, borderRadius: 25, backgroundColor: color.w(0.1), alignItems: 'center', justifyContent: 'center' }}>
+                <Txt style={{ fontFamily: font.bold, fontSize: 14 }}>Save draft</Txt>
               </Press>
-            ) : null}
-          </View>
-          <Press
-            accessibilityRole="button"
-            accessibilityLabel={rec ? 'Stop recording' : done ? 'Record again' : 'Start recording'}
-            hapticOn={null}
-            onPress={rec ? stop : done ? again : start}
-            disabled={!granted && !standIn ? true : granted && !ready && !done}
-            style={{ width: 80, height: 80, borderRadius: 40, borderWidth: 4, borderColor: color.paper, alignItems: 'center', justifyContent: 'center' }}>
-            <Animated.View style={[{ backgroundColor: color.red }, dotStyle]} />
-          </Press>
-          <View style={{ width: 96, alignItems: 'flex-end' }}>
-            {done ? (
-              <Appear duration={200}>
-                <Press accessibilityRole="button" onPress={useIt} hapticOn="thud" style={{ height: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: color.paper, justifyContent: 'center' }}>
-                  <Txt style={{ fontFamily: font.bold, fontSize: 14, color: color.ink }}>Use it</Txt>
+              <Appear duration={200} style={{ flex: 1.3 }}>
+                <Press accessibilityRole="button" onPress={useIt} hapticOn="thud" style={{ height: 50, borderRadius: 25, backgroundColor: color.paper, alignItems: 'center', justifyContent: 'center' }}>
+                  <Txt style={{ fontFamily: font.heavy, fontSize: 15, color: color.ink }}>Use it</Txt>
                 </Press>
               </Appear>
-            ) : granted ? (
-              <Press accessibilityLabel="Flip camera" onPress={() => setFacing(facing === 'back' ? 'front' : 'back')} disabled={rec} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: color.w(0.1), borderWidth: 1, borderColor: color.w(0.14), alignItems: 'center', justifyContent: 'center' }}>
-                <IconFlip c={color.paper} />
-              </Press>
-            ) : null}
+            </View>
           </View>
-        </View>
+        ) : (
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ width: 64 }}>
+              {!busy ? (
+                <Press accessibilityRole="button" accessibilityLabel="Upload from your library" onPress={fromLibrary} style={{ width: 52, height: 52, borderRadius: 16, borderWidth: 2, borderColor: color.w(0.5), alignItems: 'center', justifyContent: 'center', backgroundColor: color.w(0.08) }}>
+                  <IconUpload c={color.paper} />
+                </Press>
+              ) : null}
+            </View>
+            <Press
+              accessibilityRole="button"
+              accessibilityLabel={rec ? 'Stop recording' : phase === 'count' ? 'Cancel timer' : 'Start recording'}
+              hapticOn={null}
+              scaleTo={0.92}
+              onPress={() => {
+                if (held.current) return;
+                if (rec) stop();
+                else if (phase === 'count') {
+                  setPhase('idle');
+                  setCount(0);
+                } else start();
+              }}
+              onLongPress={() => {
+                if (phase !== 'idle') return;
+                held.current = true;
+                roll();
+              }}
+              onPressOut={() => {
+                if (held.current) {
+                  held.current = false;
+                  setTimeout(() => stop(), 0);
+                }
+              }}
+              delayLongPress={260}
+              disabled={!granted && !standIn ? true : granted && !ready}
+              style={{ width: SHUTTER, height: SHUTTER, alignItems: 'center', justifyContent: 'center' }}>
+              <Svg width={SHUTTER} height={SHUTTER} style={StyleSheet.absoluteFill}>
+                <Circle cx={SHUTTER / 2} cy={SHUTTER / 2} r={38} stroke="rgba(255,255,255,0.9)" strokeWidth={4} fill="none" />
+                <AnimatedCircle cx={SHUTTER / 2} cy={SHUTTER / 2} r={38} stroke={color.red} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${RING} ${RING}`} animatedProps={ringProps} transform={`rotate(-90 ${SHUTTER / 2} ${SHUTTER / 2})`} />
+              </Svg>
+              <Animated.View style={[{ backgroundColor: color.red }, dotStyle]} />
+              {timer && phase === 'idle' ? (
+                <View pointerEvents="none" style={{ position: 'absolute' }}>
+                  <Mono c={color.onRed} size={11}>{`${timer}S`}</Mono>
+                </View>
+              ) : null}
+            </Press>
+            <View style={{ width: 64, alignItems: 'flex-end' }}>
+              {!busy ? (
+                <Press accessibilityRole="button" accessibilityLabel="Flip camera" onPress={flip} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: color.w(0.1), borderWidth: 1, borderColor: color.w(0.14), alignItems: 'center', justifyContent: 'center' }}>
+                  <IconFlip c={color.paper} />
+                </Press>
+              ) : null}
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
 }
 
+function Opt({ label, items, value, onChange }: { label: string; items: [string, string][]; value: string; onChange: (v: string) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+      <Mono size={8} c={color.ash}>{label.toUpperCase()}</Mono>
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {items.map(([k, l]) => {
+          const on = value === k;
+          return (
+            <Press key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(k)} style={{ height: 30, paddingHorizontal: 11, borderRadius: 15, justifyContent: 'center', backgroundColor: on ? color.paper : 'rgba(255,255,255,0.1)' }}>
+              <Txt style={{ fontFamily: font.heavy, fontSize: 12, color: on ? color.ink : color.paper }}>{l}</Txt>
+            </Press>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function FocusRing({ x, y }: { x: number; y: number }) {
+  const v = useRef(new RNAnimated.Value(0)).current;
+  useEffect(() => {
+    haptic.tap();
+    RNAnimated.sequence([
+      RNAnimated.timing(v, { toValue: 1, duration: reduced() ? 0 : 220, easing: RNEasing.out(RNEasing.cubic), useNativeDriver: true }),
+      RNAnimated.delay(700),
+      RNAnimated.timing(v, { toValue: 2, duration: 300, useNativeDriver: true }),
+    ]).start();
+  }, [v]);
+  return (
+    <RNAnimated.View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        left: x - 36,
+        top: y - 36,
+        width: 72,
+        height: 72,
+        borderRadius: 20,
+        borderWidth: 2,
+        borderColor: '#FFD84D',
+        opacity: v.interpolate({ inputRange: [0, 1, 2], outputRange: [0, 1, 0] }),
+        transform: [{ scale: v.interpolate({ inputRange: [0, 1, 2], outputRange: [1.5, 1, 1] }) }],
+      }}
+    />
+  );
+}
+
 function Corner({ style }: { style: object }) {
-  const color = useColors();
   return <View style={[{ position: 'absolute', width: 22, height: 22, borderColor: color.red }, style]} />;
 }
 
-function Playback({ uri }: { uri: string }) {
+function Playback({ uri, rate, muted }: { uri: string; rate: number; muted: boolean }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
     p.play();
   });
+  useEffect(() => {
+    player.playbackRate = rate;
+    player.muted = muted;
+  }, [player, rate, muted]);
   return <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />;
 }
-
-const styles = StyleSheet.create({
-  tag: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: 'rgba(21,20,25,0.7)' },
-  tick: { position: 'absolute', top: 6, fontFamily: font.mono, fontSize: 8, color: color.smoke },
-});
 
 /** Always dark: this screen sits on footage. */
 export default function Camera() {

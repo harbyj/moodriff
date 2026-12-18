@@ -358,3 +358,31 @@ export const IconBook = ({ size = 20, c = '#fff', w }: P) => (
     <Path d="M12 6.8c-1.9-1.5-4.6-2-7.2-1.6-.5.1-.8.5-.8 1v11c0 .6.6 1.1 1.2 1 2.4-.4 4.8.1 6.8 1.6 2-1.5 4.4-2 6.8-1.6.6.1 1.2-.4 1.2-1v-11c0-.5-.3-.9-.8-1-2.6-.4-5.3.1-7.2 1.6zM12 6.8v12.9" />
   </Ico>
 );
+
+export const IconGrid = ({ size = 20, c = '#fff', w }: P) => (
+  <Ico size={size} c={c} w={w}>
+    <Rect x={3.5} y={3.5} width={17} height={17} rx={4.5} />
+    <Path d="M9.2 3.8v16.4M14.8 3.8v16.4M3.8 9.2h16.4M3.8 14.8h16.4" />
+  </Ico>
+);
+
+export const IconFlash = ({ size = 20, c = '#fff', active, w }: P) => (
+  <Ico size={size} c={c} w={w} fill={active ? c : 'none'}>
+    <Path d="M13.2 3.2 5.8 13.1c-.4.5 0 1.2.6 1.2h4.6l-1 6.1c-.1.6.6.9 1 .4l7.4-9.9c.4-.5 0-1.2-.6-1.2h-4.6l1-6.1c.1-.6-.6-.9-1-.4z" />
+  </Ico>
+);
+
+export const IconTimer = ({ size = 20, c = '#fff', w }: P) => (
+  <Ico size={size} c={c} w={w}>
+    <Circle cx={12} cy={13.4} r={7.4} />
+    <Path d="M12 9.6v3.8l2.4 1.6M9.6 2.8h4.8M18.6 6.2l1.2-1.2" />
+  </Ico>
+);
+
+export const IconSliders = ({ size = 20, c = '#fff', w }: P) => (
+  <Ico size={size} c={c} w={w}>
+    <Path d="M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9" />
+    <Circle cx={15.2} cy={7.5} r={2.3} />
+    <Circle cx={8.8} cy={16.5} r={2.3} />
+  </Ico>
+);
